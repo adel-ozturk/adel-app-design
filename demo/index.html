@@ -1,0 +1,730 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="theme-color" content="#F2F2F7" />
+  <title>Adel App Design System · Interactive Demo</title>
+
+  <!-- Inline resources/theme-init.js snippet (unified STORAGE_KEY = 'adel_app_theme') -->
+  <script>
+    (function () {
+      var STORAGE_KEY = 'adel_app_theme';
+      var pref = 'system';
+      try {
+        var raw = localStorage.getItem(STORAGE_KEY);
+        if (raw === 'light' || raw === 'dark' || raw === 'system') {
+          pref = raw;
+        } else if (raw && raw.charAt(0) === '{') {
+          var parsed = JSON.parse(raw);
+          var t = parsed && parsed.settings && parsed.settings.theme;
+          if (t === 'light' || t === 'dark' || t === 'system') pref = t;
+        }
+      } catch (_e) {}
+      try {
+        var isDark =
+          pref === 'dark' ||
+          (pref === 'system' &&
+            window.matchMedia &&
+            window.matchMedia('(prefers-color-scheme: dark)').matches);
+        var root = document.documentElement;
+        root.setAttribute('data-theme', isDark ? 'dark' : 'light');
+        root.setAttribute('data-theme-pref', pref);
+        var csMeta = document.querySelector('meta[name="color-scheme"]');
+        if (csMeta) csMeta.setAttribute('content', pref === 'system' ? 'light dark' : pref);
+        var tcMeta = document.querySelector('meta[name="theme-color"]');
+        if (tcMeta) tcMeta.setAttribute('content', isDark ? '#000000' : '#F2F2F7');
+      } catch (_e) {}
+    })();
+  </script>
+
+  <link rel="stylesheet" href="../resources/tokens.css" />
+  <link rel="stylesheet" href="../resources/shell.css" />
+  <link rel="stylesheet" href="../resources/optional-widgets.css" />
+  <style>
+    .demo-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    .demo-stack { display: flex; flex-direction: column; gap: 12px; }
+    .demo-swatch-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+    .demo-swatch {
+      padding: 12px; border-radius: var(--radius-md); border: var(--border-width) solid var(--separator);
+      display: flex; flex-direction: column; gap: 4px; font-size: 0.78rem;
+    }
+    .demo-swatch-name { font-weight: 700; }
+    .demo-swatch-meta { opacity: 0.85; font-family: var(--font-mono); font-size: 0.72rem; }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main-canvas">Skip to content</a>
+
+  <div class="app-shell">
+    <!-- Persistent Desktop Rail (>= 900px, Liquid Glass chrome) -->
+    <aside class="rail glass" aria-label="Primary navigation">
+      <div class="rail-brand">
+        <span class="rail-brand-mark" aria-hidden="true">
+          <svg class="brand-svg" viewBox="0 0 36 36" fill="none">
+            <rect width="36" height="36" rx="10" fill="var(--accent-fill)" />
+            <path d="M12 24L18 11L24 24M14.2 19.5H21.8" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </span>
+        <div class="rail-brand-text">
+          <span class="rail-brand-title">Adel Design</span>
+          <span class="rail-brand-sub">v1.0.0 · Live Demo</span>
+        </div>
+      </div>
+
+      <nav class="rail-nav">
+        <button type="button" class="rail-item is-active" data-nav="overview" aria-current="page">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" />
+            <rect x="3" y="14" width="7" height="7" rx="1.5" /><rect x="14" y="14" width="7" height="7" rx="1.5" />
+          </svg>
+          <span class="rail-item-label">Overview</span>
+        </button>
+
+        <button type="button" class="rail-item" data-nav="controls">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="4" y1="21" x2="4" y2="14" /><line x1="4" y1="10" x2="4" y2="3" />
+            <line x1="12" y1="21" x2="12" y2="12" /><line x1="12" y1="8" x2="12" y2="3" />
+            <line x1="20" y1="21" x2="20" y2="16" /><line x1="20" y1="12" x2="20" y2="3" />
+            <line x1="1" y1="14" x2="7" y2="14" /><line x1="9" y1="8" x2="15" y2="8" /><line x1="17" y1="16" x2="23" y2="16" />
+          </svg>
+          <span class="rail-item-label">Controls</span>
+          <span class="rail-badge">4</span>
+        </button>
+
+        <button type="button" class="rail-item" data-nav="overlays">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="3" width="18" height="18" rx="3" /><line x1="3" y1="9" x2="21" y2="9" />
+          </svg>
+          <span class="rail-item-label">Overlays &amp; Feedback</span>
+        </button>
+      </nav>
+
+      <!-- Optional Sidebar Focus Timer Widget (optional-widgets.css) -->
+      <section class="rail-timer" id="focus-timer" aria-label="Focus timer">
+        <div class="rail-timer-head">
+          <span class="rail-timer-label">Focus Timer</span>
+          <div class="rail-timer-modes" data-seg-id="timer-modes" role="tablist" aria-label="Timer duration">
+            <button type="button" class="rail-mode-btn is-active" data-minutes="25" role="tab" aria-selected="true">25m</button>
+            <button type="button" class="rail-mode-btn" data-minutes="90" role="tab" aria-selected="false">90m</button>
+          </div>
+        </div>
+        <div class="rail-timer-display" id="timer-display">25:00</div>
+        <div class="rail-timer-controls">
+          <button type="button" class="rail-timer-btn rail-timer-btn--primary" id="timer-toggle">Start</button>
+          <button type="button" class="rail-timer-btn" id="timer-reset">Reset</button>
+        </div>
+      </section>
+
+      <div class="rail-footer">
+        <button type="button" class="rail-footer-btn" data-open-dialog="demo-dialog">
+          <span class="status-dot" data-status="ok" aria-hidden="true"></span>
+          <span class="rail-footer-label">Open Modal Sheet</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="workspace">
+      <header class="topbar">
+        <div class="topbar-left">
+          <h1 class="topbar-title" id="topbar-title">Overview</h1>
+        </div>
+        <div class="topbar-utils">
+          <button type="button" class="topbar-icon-btn topbar-icon-btn--mobile" data-open-dialog="demo-dialog" aria-label="Open modal dialog">
+            <span class="status-dot" data-status="ok" aria-hidden="true"></span>
+            <svg class="icon icon--sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="3" width="18" height="18" rx="3" /><line x1="3" y1="9" x2="21" y2="9" />
+            </svg>
+          </button>
+
+          <button type="button" class="theme-toggle" aria-label="Theme: System. Click to switch.">
+            <svg class="icon icon--sm icon-system" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="2" y="3" width="20" height="14" rx="2" /><line x1="8" y1="21" x2="16" y2="21" /><line x1="12" y1="17" x2="12" y2="21" />
+            </svg>
+            <svg class="icon icon--sm icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
+            </svg>
+            <svg class="icon icon--sm icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+            </svg>
+            <span class="theme-toggle-label">System</span>
+          </button>
+        </div>
+      </header>
+
+      <main id="main-canvas" class="main-canvas" tabindex="-1">
+        <div id="view-root" class="view-stack">
+
+          <!-- View 1: Overview -->
+          <div class="view is-active" data-view="overview">
+            <div class="view-stack">
+              <section class="kpi-grid" aria-label="System summary">
+                <article class="kpi-card">
+                  <span class="kpi-label">WCAG AA Pairs</span>
+                  <span class="kpi-value">46 / 46</span>
+                  <div class="kpi-bar"><div class="kpi-bar-fill kpi-bar-fill--ok" style="width: 100%"></div></div>
+                </article>
+                <article class="kpi-card">
+                  <span class="kpi-label">Hit Target Min</span>
+                  <span class="kpi-value">44 px</span>
+                  <div class="kpi-bar"><div class="kpi-bar-fill kpi-bar-fill--accent" style="width: 100%"></div></div>
+                </article>
+                <article class="kpi-card">
+                  <span class="kpi-label">Runtime Deps</span>
+                  <span class="kpi-value">0</span>
+                </article>
+                <article class="kpi-card">
+                  <span class="kpi-label">Theme State</span>
+                  <span class="kpi-value" id="theme-kpi">System</span>
+                </article>
+              </section>
+
+              <section class="sheet">
+                <div class="sheet-header">
+                  <div>
+                    <h2>Two-Layer Liquid Glass &amp; Opaque Content</h2>
+                    <p class="sheet-subtitle">Scroll the page to watch the sticky topbar transition into frosted glass while cards stay opaque. Press <code>/</code> to focus search or switch tabs below.</p>
+                  </div>
+                  <div class="filter-bar">
+                    <div class="search-wrap">
+                      <svg class="icon icon--sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" />
+                      </svg>
+                      <input class="search-input" id="token-search" type="search" placeholder="Filter table rows..." aria-label="Filter table rows" />
+                      <kbd class="kbd" aria-hidden="true">/</kbd>
+                    </div>
+                    <div class="segmented" data-seg-id="overview-filter" role="tablist" aria-label="Status filter">
+                      <button type="button" class="segmented-btn is-active" data-filter="all" role="tab" aria-selected="true">All</button>
+                      <button type="button" class="segmented-btn" data-filter="ok" role="tab" aria-selected="false">Pass</button>
+                      <button type="button" class="segmented-btn" data-filter="info" role="tab" aria-selected="false">Info</button>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="demo-swatch-grid">
+                  <div class="demo-swatch" style="background: var(--accent-fill); color: var(--accent-ink); border-color: transparent;">
+                    <span class="demo-swatch-name">Action Fill</span>
+                    <span class="demo-swatch-meta">--accent-fill</span>
+                  </div>
+                  <div class="demo-swatch" style="background: var(--accent-hover); color: var(--accent-ink); border-color: transparent;">
+                    <span class="demo-swatch-name">Action Hover</span>
+                    <span class="demo-swatch-meta">--accent-hover</span>
+                  </div>
+                  <div class="demo-swatch" style="background: var(--ok-bg); color: var(--ok-text); border-color: var(--ok-border);">
+                    <span class="demo-swatch-name">Success Callout</span>
+                    <span class="demo-swatch-meta">--ok-bg / --ok-text</span>
+                  </div>
+                  <div class="demo-swatch" style="background: var(--warn-bg); color: var(--warn-text); border-color: var(--warn-border);">
+                    <span class="demo-swatch-name">Warning Callout</span>
+                    <span class="demo-swatch-meta">--warn-bg / --warn-text</span>
+                  </div>
+                  <div class="demo-swatch" style="background: var(--bad-bg); color: var(--bad-text); border-color: var(--bad-border);">
+                    <span class="demo-swatch-name">Danger Callout</span>
+                    <span class="demo-swatch-meta">--bad-bg / --bad-text</span>
+                  </div>
+                </div>
+              </section>
+
+              <section class="sheet sheet--flush">
+                <div class="sheet-header">
+                  <div>
+                    <h2>Component Verification Table</h2>
+                    <p class="sheet-subtitle">Live filterable table using <code>tabular-nums</code> and opaque surfaces.</p>
+                  </div>
+                  <div class="action-bar">
+                    <span class="badge badge--neutral">Neutral</span>
+                    <span class="badge badge--info">Info</span>
+                    <span class="badge badge--ok">Pass</span>
+                    <span class="badge badge--warn">Warn</span>
+                    <span class="badge badge--danger">Alert</span>
+                  </div>
+                </div>
+                <div class="table-wrap">
+                  <table class="data-table" id="demo-table">
+                    <thead>
+                      <tr>
+                        <th>Component</th>
+                        <th>Layer</th>
+                        <th>Status</th>
+                        <th class="num-col">Min Hit Target</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr data-status="ok">
+                        <td><code>.rail</code> / <code>.topbar.is-scrolled</code> / <code>.tab-bar</code></td>
+                        <td>Liquid Glass</td>
+                        <td><span class="badge badge--ok">Pass</span></td>
+                        <td class="num-col">44 px</td>
+                      </tr>
+                      <tr data-status="ok">
+                        <td><code>.btn--sm</code> / <code>.btn--xs</code> / <code>.chip</code></td>
+                        <td>Opaque Control</td>
+                        <td><span class="badge badge--ok">Pass</span></td>
+                        <td class="num-col">44 px (::after)</td>
+                      </tr>
+                      <tr data-status="info">
+                        <td><code>.modal-dialog</code> (<code>closedby="any"</code>)</td>
+                        <td>Top Layer</td>
+                        <td><span class="badge badge--info">Info</span></td>
+                        <td class="num-col">44 px</td>
+                      </tr>
+                      <tr data-status="info">
+                        <td><code>.popover-menu</code> (native <code>[popover]</code>)</td>
+                        <td>Top Layer</td>
+                        <td><span class="badge badge--info">Info</span></td>
+                        <td class="num-col">40 px / 44 px touch</td>
+                      </tr>
+                      <tr data-status="ok">
+                        <td><code>.toast--ok/warn/danger/info</code></td>
+                        <td>Opaque Backed</td>
+                        <td><span class="badge badge--ok">Pass</span></td>
+                        <td class="num-col">44 px (::after)</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </section>
+
+              <section class="ios-list" aria-label="Grouped list demo">
+                <button type="button" class="ios-row" data-open-dialog="demo-dialog">
+                  <span class="badge badge--info">Dialog</span>
+                  <span style="flex: 1 1 auto;">Open native modal / mobile bottom sheet</span>
+                  <span class="mono" style="color: var(--label-2);">Esc / Swipe</span>
+                </button>
+                <button type="button" class="ios-row" id="ios-row-toast">
+                  <span class="badge badge--ok">Toast</span>
+                  <span style="flex: 1 1 auto;">Trigger accessible status notification</span>
+                  <span class="mono" style="color: var(--label-2);">4000ms</span>
+                </button>
+              </section>
+            </div>
+          </div>
+
+          <!-- View 2: Controls -->
+          <div class="view" data-view="controls" hidden>
+            <div class="view-stack">
+              <div class="split-grid split-grid--2">
+                <section class="sheet demo-stack">
+                  <div class="sheet-header" style="margin-bottom: 0;">
+                    <div>
+                      <h2>Buttons &amp; Hit Targets</h2>
+                      <p class="sheet-subtitle">Compact variants keep 32–36px visual height with invisible 44px touch targets.</p>
+                    </div>
+                  </div>
+                  <div class="demo-row">
+                    <button type="button" class="btn btn--primary">Primary</button>
+                    <button type="button" class="btn btn--secondary">Secondary</button>
+                    <button type="button" class="btn btn--ghost">Ghost</button>
+                  </div>
+                  <div class="demo-row">
+                    <button type="button" class="btn btn--ok">Confirm</button>
+                    <button type="button" class="btn btn--danger">Soft Danger</button>
+                    <button type="button" class="btn btn--destructive">Delete</button>
+                    <button type="button" class="btn btn--primary" disabled>Disabled</button>
+                  </div>
+                  <div class="demo-row">
+                    <button type="button" class="btn btn--secondary btn--sm">Small (36px)</button>
+                    <button type="button" class="btn btn--secondary btn--xs">XS (32px)</button>
+                    <button type="button" class="chip is-active">Active Chip</button>
+                    <button type="button" class="chip">Filter Chip</button>
+                  </div>
+                </section>
+
+                <section class="sheet demo-stack">
+                  <div class="sheet-header" style="margin-bottom: 0;">
+                    <div>
+                      <h2>Form Inputs</h2>
+                      <p class="sheet-subtitle">Consistent <code>44px</code> inputs with visible focus rings.</p>
+                    </div>
+                  </div>
+                  <label class="field">
+                    <span class="field-label">Text Input</span>
+                    <input type="text" class="text-input" placeholder="e.g. Calculus II" />
+                  </label>
+                  <label class="field">
+                    <span class="field-label">Select Menu</span>
+                    <select class="select-input">
+                      <option>System Preference</option>
+                      <option>Light Mode</option>
+                      <option>Dark Mode</option>
+                    </select>
+                  </label>
+                </section>
+              </div>
+
+              <div class="split-grid split-grid--2">
+                <section class="sheet demo-stack">
+                  <h2>Switches, Checkboxes &amp; Radios</h2>
+                  <div class="well demo-stack" style="gap: 4px;">
+                    <label class="switch-row">
+                      <span>Enable offline cache</span>
+                      <input type="checkbox" role="switch" class="switch" checked />
+                    </label>
+                    <label class="switch-row">
+                      <span>Compact density</span>
+                      <input type="checkbox" role="switch" class="switch" />
+                    </label>
+                  </div>
+                  <div class="demo-row" style="gap: 18px;">
+                    <label class="check-label">
+                      <input type="checkbox" class="checkbox" checked />
+                      <span>Checked</span>
+                    </label>
+                    <label class="check-label">
+                      <input type="checkbox" class="checkbox" id="indeterminate-demo" />
+                      <span>Indeterminate</span>
+                    </label>
+                    <label class="check-label">
+                      <input type="radio" name="demo-radio" class="radio" checked />
+                      <span>Option A</span>
+                    </label>
+                    <label class="check-label">
+                      <input type="radio" name="demo-radio" class="radio" />
+                      <span>Option B</span>
+                    </label>
+                  </div>
+                </section>
+
+                <section class="sheet demo-stack">
+                  <h2>Loading States &amp; Popover Menu</h2>
+                  <div class="well demo-stack">
+                    <div class="skeleton skeleton-line"></div>
+                    <div class="skeleton skeleton-line skeleton-line--short"></div>
+                    <div class="demo-row" style="margin-top: 6px;">
+                      <span class="spinner" aria-hidden="true"></span>
+                      <span style="color: var(--label-2); font-size: 0.86rem;">Syncing local changes...</span>
+                    </div>
+                  </div>
+                  <div class="demo-row">
+                    <button type="button" class="btn btn--secondary" popovertarget="demo-popover">Open Popover Menu</button>
+                  </div>
+                </section>
+              </div>
+            </div>
+          </div>
+
+          <!-- View 3: Overlays & Feedback -->
+          <div class="view" data-view="overlays" hidden>
+            <div class="view-stack">
+              <section class="sheet demo-stack">
+                <div class="sheet-header" style="margin-bottom: 0;">
+                  <div>
+                    <h2>Toasts &amp; XSS Safety</h2>
+                    <p class="sheet-subtitle">Opaque-backed in Dark mode, hover/focus pauses timers, <code>danger</code> stays open until dismissed (<code>role="alert"</code>), and HTML payloads are rendered strictly as plain text.</p>
+                  </div>
+                </div>
+                <div class="demo-row">
+                  <button type="button" class="btn btn--ok" data-toast-variant="ok" data-toast-msg="Saved changes locally.">Success Toast</button>
+                  <button type="button" class="btn btn--secondary" data-toast-variant="info" data-toast-msg="New version available in cache.">Info Toast</button>
+                  <button type="button" class="btn btn--secondary" data-toast-variant="warn" data-toast-msg="Offline mode active. Sync paused.">Warning Toast</button>
+                  <button type="button" class="btn btn--destructive" data-toast-variant="danger" data-toast-msg="Upload failed. Retry when online.">Danger Toast (Persistent)</button>
+                  <button type="button" class="btn btn--ghost" data-toast-variant="info" data-toast-msg="<img src=x onerror=alert(1)> Escaped safely">XSS Escape Test</button>
+                </div>
+              </section>
+
+              <section class="sheet demo-stack">
+                <h2>Dialogs, Banners &amp; Inline Confirm</h2>
+                <div class="demo-row">
+                  <button type="button" class="btn btn--primary" data-open-dialog="demo-dialog">Open Modal / Bottom Sheet</button>
+                </div>
+                <div class="error-banner" role="alert">
+                  <svg class="icon icon--sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="12" cy="12" r="9" /><line x1="12" y1="8" x2="12" y2="12" /><line x1="12" y1="16" x2="12.01" y2="16" />
+                  </svg>
+                  <span>Example error banner using <code>--bad-bg</code>, <code>--bad-border</code>, and <code>--bad-text</code>.</span>
+                </div>
+                <div class="inline-confirm">
+                  <span>Replace local state with imported backup?</span>
+                  <div class="inline-confirm-actions">
+                    <button type="button" class="btn btn--secondary btn--sm">Cancel</button>
+                    <button type="button" class="btn btn--destructive btn--sm">Replace</button>
+                  </div>
+                </div>
+              </section>
+
+              <section class="sheet">
+                <div class="empty-state">
+                  <svg class="icon icon--lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="3" y="3" width="18" height="18" rx="3" /><line x1="3" y1="9" x2="21" y2="9" />
+                  </svg>
+                  <p class="empty-state-title">Empty State Pattern</p>
+                  <p class="empty-state-text">Use centered empty states with one clear next action when a filter or list has no matching records.</p>
+                </div>
+              </section>
+            </div>
+          </div>
+
+        </div>
+      </main>
+    </div>
+
+    <!-- Floating Mobile Liquid Glass Tab Bar (< 900px, max 5 items) -->
+    <nav class="tab-bar glass" id="mobile-tab-bar" aria-label="Primary navigation">
+      <span class="tab-bar-indicator" id="tab-bar-indicator" aria-hidden="true"></span>
+
+      <button type="button" class="tab-item is-active" data-nav="overview" aria-current="page">
+        <span class="tab-icon-wrap">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" />
+            <rect x="3" y="14" width="7" height="7" rx="1.5" /><rect x="14" y="14" width="7" height="7" rx="1.5" />
+          </svg>
+        </span>
+        <span class="tab-label">Overview</span>
+      </button>
+
+      <button type="button" class="tab-item" data-nav="controls">
+        <span class="tab-icon-wrap">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="4" y1="21" x2="4" y2="14" /><line x1="4" y1="10" x2="4" y2="3" />
+            <line x1="12" y1="21" x2="12" y2="12" /><line x1="12" y1="8" x2="12" y2="3" />
+            <line x1="20" y1="21" x2="20" y2="16" /><line x1="20" y1="12" x2="20" y2="3" />
+            <line x1="1" y1="14" x2="7" y2="14" /><line x1="9" y1="8" x2="15" y2="8" /><line x1="17" y1="16" x2="23" y2="16" />
+          </svg>
+          <span class="tab-badge">4</span>
+        </span>
+        <span class="tab-label">Controls</span>
+      </button>
+
+      <button type="button" class="tab-item" data-nav="overlays">
+        <span class="tab-icon-wrap">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="3" width="18" height="18" rx="3" /><line x1="3" y1="9" x2="21" y2="9" />
+          </svg>
+        </span>
+        <span class="tab-label">Overlays</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Native Popover Menu -->
+  <div id="demo-popover" popover class="popover-menu" role="menu">
+    <button type="button" class="menu-item" role="menuitem" data-toast-variant="info" data-toast-msg="Duplicated item.">Duplicate</button>
+    <button type="button" class="menu-item" role="menuitem" data-toast-variant="ok" data-toast-msg="Copied link.">Copy Link</button>
+    <hr class="menu-divider" />
+    <button type="button" class="menu-item menu-item--danger" role="menuitem" data-toast-variant="danger" data-toast-msg="Deleted item (demo).">Delete</button>
+  </div>
+
+  <!-- Native Modal Dialog / Mobile Swipe-to-Dismiss Bottom Sheet -->
+  <dialog id="demo-dialog" class="modal-dialog" closedby="any" aria-labelledby="demo-dialog-title">
+    <div class="modal-header">
+      <h2 class="modal-title" id="demo-dialog-title">Modal / Bottom Sheet</h2>
+      <button type="button" class="icon-btn" data-dialog-close aria-label="Close dialog">
+        <svg class="icon icon--sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
+        </svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <p class="field-hint">On desktop this opens centered; below 640px it docks as a swipe-dismissible bottom sheet. Try pressing <code>Esc</code>, clicking the backdrop, or dragging the header down on mobile.</p>
+      <label class="field">
+        <span class="field-label">Quick Note</span>
+        <textarea class="textarea" placeholder="Focus is trapped inside the dialog while open."></textarea>
+      </label>
+      <div class="action-bar">
+        <button type="button" class="btn btn--primary" id="dialog-save-btn">Save &amp; Close</button>
+        <button type="button" class="btn btn--secondary" data-dialog-close>Cancel</button>
+      </div>
+    </div>
+  </dialog>
+
+  <div id="toast-root" class="toast-root" aria-live="polite"></div>
+
+  <script src="../resources/motion.js"></script>
+  <script>
+    (function () {
+      var viewTitles = { overview: 'Overview', controls: 'Controls', overlays: 'Overlays & Feedback' };
+      var themeKpi = document.getElementById('theme-kpi');
+
+      var theme = AdelTheme.init({
+        storageKey: 'adel_app_theme',
+        onChange: function (state) {
+          if (themeKpi) {
+            themeKpi.textContent = state.preference === 'system'
+              ? 'System (' + state.resolved + ')'
+              : state.preference.charAt(0).toUpperCase() + state.preference.slice(1);
+          }
+        }
+      });
+      if (themeKpi) {
+        var pref = theme.getPreference();
+        themeKpi.textContent = pref === 'system'
+          ? 'System (' + theme.getResolved() + ')'
+          : pref.charAt(0).toUpperCase() + pref.slice(1);
+      }
+
+      AdelMotion.initPressFeedback();
+      AdelMotion.initScrollEdgeHeader('.topbar');
+      AdelMotion.initShortcuts();
+
+      var dialog = document.getElementById('demo-dialog');
+      AdelMotion.wireDialog(dialog);
+
+      document.querySelectorAll('[data-open-dialog="demo-dialog"]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          if (!dialog.open) dialog.showModal();
+        });
+      });
+      document.getElementById('dialog-save-btn').addEventListener('click', function () {
+        AdelMotion.closeDialogAnimated(dialog);
+        AdelMotion.toast('Dialog saved and closed with animated exit.', 'ok');
+      });
+
+      var indeterminate = document.getElementById('indeterminate-demo');
+      if (indeterminate) indeterminate.indeterminate = true;
+
+      // Navigation (updates only views, outer shell remains persistent)
+      var tabBar = document.getElementById('mobile-tab-bar');
+      var tabIndicator = document.getElementById('tab-bar-indicator');
+      var topbarTitle = document.getElementById('topbar-title');
+      var activeView = 'overview';
+
+      function navigate(viewId) {
+        var didChange = viewId !== activeView;
+        activeView = viewId;
+        if (topbarTitle) topbarTitle.textContent = viewTitles[viewId] || viewId;
+
+        document.querySelectorAll('[data-nav]').forEach(function (btn) {
+          var match = btn.getAttribute('data-nav') === viewId;
+          btn.classList.toggle('is-active', match);
+          if (match) btn.setAttribute('aria-current', 'page');
+          else btn.removeAttribute('aria-current');
+        });
+
+        document.querySelectorAll('.view[data-view]').forEach(function (panel) {
+          var match = panel.getAttribute('data-view') === viewId;
+          panel.hidden = !match;
+          panel.classList.toggle('is-active', match);
+        });
+
+        AdelMotion.updateTabIndicator(tabBar, tabIndicator, didChange);
+        AdelMotion.syncSegmented(document, { instant: true });
+        if (!didChange) window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      document.querySelectorAll('[data-nav]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          navigate(btn.getAttribute('data-nav'));
+        });
+      });
+
+      // Segmented table filter + search
+      var tableFilter = 'all';
+      var searchInput = document.getElementById('token-search');
+
+      function applyTableFilter() {
+        var q = (searchInput && searchInput.value ? searchInput.value : '').trim().toLowerCase();
+        document.querySelectorAll('#demo-table tbody tr').forEach(function (row) {
+          var statusOk = tableFilter === 'all' || row.getAttribute('data-status') === tableFilter;
+          var textOk = !q || row.textContent.toLowerCase().indexOf(q) !== -1;
+          row.hidden = !(statusOk && textOk);
+        });
+      }
+
+      document.querySelectorAll('[data-seg-id="overview-filter"] .segmented-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          tableFilter = btn.getAttribute('data-filter');
+          document.querySelectorAll('[data-seg-id="overview-filter"] .segmented-btn').forEach(function (other) {
+            var active = other === btn;
+            other.classList.toggle('is-active', active);
+            other.setAttribute('aria-selected', String(active));
+          });
+          AdelMotion.syncSegmented(document.querySelector('[data-seg-id="overview-filter"]'));
+          applyTableFilter();
+        });
+      });
+
+      if (searchInput) searchInput.addEventListener('input', applyTableFilter);
+
+      // Toasts
+      document.addEventListener('click', function (e) {
+        var trigger = e.target && e.target.closest ? e.target.closest('[data-toast-msg]') : null;
+        if (trigger) {
+          AdelMotion.toast(trigger.getAttribute('data-toast-msg'), trigger.getAttribute('data-toast-variant') || 'info');
+          var pop = trigger.closest('[popover]');
+          if (pop && typeof pop.hidePopover === 'function') pop.hidePopover();
+        }
+      });
+      var rowToast = document.getElementById('ios-row-toast');
+      if (rowToast) {
+        rowToast.addEventListener('click', function () {
+          AdelMotion.toast('List row tapped — toast auto-dismisses in 4s.', 'ok');
+        });
+      }
+
+      // Optional Focus Timer Demo
+      var timerEl = document.getElementById('focus-timer');
+      var timerDisplay = document.getElementById('timer-display');
+      var timerToggle = document.getElementById('timer-toggle');
+      var timerReset = document.getElementById('timer-reset');
+      var timerSeconds = 25 * 60;
+      var selectedMinutes = 25;
+      var timerHandle = null;
+
+      function renderTimer() {
+        var m = Math.floor(timerSeconds / 60);
+        var s = timerSeconds % 60;
+        timerDisplay.textContent = String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+      }
+
+      function stopTimer() {
+        if (timerHandle) {
+          clearInterval(timerHandle);
+          timerHandle = null;
+        }
+        timerEl.classList.remove('is-running');
+        timerToggle.textContent = 'Start';
+      }
+
+      document.querySelectorAll('[data-seg-id="timer-modes"] .rail-mode-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          stopTimer();
+          selectedMinutes = Number(btn.getAttribute('data-minutes')) || 25;
+          timerSeconds = selectedMinutes * 60;
+          document.querySelectorAll('[data-seg-id="timer-modes"] .rail-mode-btn').forEach(function (other) {
+            var active = other === btn;
+            other.classList.toggle('is-active', active);
+            other.setAttribute('aria-selected', String(active));
+          });
+          AdelMotion.syncSegmented(document.querySelector('[data-seg-id="timer-modes"]'));
+          renderTimer();
+        });
+      });
+
+      timerToggle.addEventListener('click', function () {
+        if (timerHandle) {
+          stopTimer();
+        } else {
+          timerEl.classList.add('is-running');
+          timerToggle.textContent = 'Pause';
+          timerHandle = setInterval(function () {
+            if (timerSeconds > 0) {
+              timerSeconds -= 1;
+              renderTimer();
+            } else {
+              stopTimer();
+              AdelMotion.toast('Focus session complete.', 'ok');
+            }
+          }, 1000);
+        }
+      });
+
+      timerReset.addEventListener('click', function () {
+        stopTimer();
+        timerSeconds = selectedMinutes * 60;
+        renderTimer();
+      });
+
+      // Initial indicator positioning
+      AdelMotion.syncSegmented(document, { instant: true });
+      AdelMotion.updateTabIndicator(tabBar, tabIndicator, false);
+
+      window.addEventListener('resize', function () {
+        AdelMotion.syncSegmented(document, { instant: true });
+        AdelMotion.updateTabIndicator(tabBar, tabIndicator, false);
+      });
+    })();
+  </script>
+</body>
+</html>

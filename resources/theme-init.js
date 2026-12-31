@@ -3,9 +3,9 @@
  * Replace STORAGE_KEY with your app's theme key (supports plain 'light'|'dark'|'system'
  * or a JSON state object containing settings.theme). */
 (function () {
+  var STORAGE_KEY = 'adel_app_theme';
+  var pref = 'system';
   try {
-    var STORAGE_KEY = 'app_theme';
-    var pref = 'system';
     var raw = localStorage.getItem(STORAGE_KEY);
     if (raw === 'light' || raw === 'dark' || raw === 'system') {
       pref = raw;
@@ -14,6 +14,8 @@
       var t = parsed && parsed.settings && parsed.settings.theme;
       if (t === 'light' || t === 'dark' || t === 'system') pref = t;
     }
+  } catch (_e) {}
+  try {
     var isDark =
       pref === 'dark' ||
       (pref === 'system' &&

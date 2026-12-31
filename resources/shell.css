@@ -181,12 +181,14 @@ pre code { padding: 0; background: transparent; color: inherit; font-size: inher
 .topbar-utils { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
 
 .topbar-icon-btn, .theme-toggle {
+  position: relative;
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
   min-height: 40px; min-width: 40px; padding: 0 12px; border-radius: var(--radius-pill); border: 0;
   background: var(--fill-2); color: var(--label); font-size: 0.8125rem; font-weight: 500;
   font-variant-numeric: tabular-nums; white-space: nowrap;
   transition: background-color var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out), opacity var(--dur-fast) var(--ease-out);
 }
+.topbar-icon-btn::after, .theme-toggle::after { content: ""; position: absolute; inset: -2px; }
 .topbar-icon-btn:active, .topbar-icon-btn.is-pressed, .theme-toggle:active, .theme-toggle.is-pressed {
   transform: scale(0.94); background-color: var(--fill);
 }
@@ -322,8 +324,10 @@ pre code { padding: 0; background: transparent; color: inherit; font-size: inher
 .btn--ok { background: var(--ok-bg); color: var(--ok-text); }
 .btn--danger { background: var(--bad-bg); color: var(--bad-text); }
 .btn--destructive { background: var(--bad-fill); color: var(--accent-ink); }
-.btn--sm { min-height: 36px; padding: 0 13px; border-radius: var(--radius-sm); font-size: 0.84rem; }
-.btn--xs { min-height: 32px; padding: 0 10px; border-radius: var(--radius-sm); font-size: 0.78rem; }
+.btn--sm { position: relative; min-height: 36px; padding: 0 13px; border-radius: var(--radius-sm); font-size: 0.84rem; }
+.btn--sm::after { content: ""; position: absolute; inset: -4px 0; }
+.btn--xs { position: relative; min-height: 32px; padding: 0 10px; border-radius: var(--radius-sm); font-size: 0.78rem; }
+.btn--xs::after { content: ""; position: absolute; inset: -6px -4px; }
 .btn--cta { width: 100%; min-height: 48px; border-radius: var(--radius-md); font-size: 0.96875rem; font-weight: 600; }
 
 .icon-btn {
@@ -392,11 +396,13 @@ pre code { padding: 0; background: transparent; color: inherit; font-size: inher
 
 .filter-bar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--space-sm); }
 .chip {
+  position: relative;
   display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 13px;
   border-radius: var(--radius-pill); border: 0; background: var(--fill-2); color: var(--label);
   font-size: 0.825rem; font-weight: 500; font-variant-numeric: tabular-nums;
   transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
 }
+.chip::after { content: ""; position: absolute; inset: -4px 0; }
 .chip:active, .chip.is-pressed { transform: scale(0.95); background-color: var(--fill); }
 .chip.is-active { background: var(--accent-soft); color: var(--accent-text); font-weight: 600; }
 
@@ -566,6 +572,9 @@ pre code { padding: 0; background: transparent; color: inherit; font-size: inher
 }
 .menu-item--danger { color: var(--bad-text); }
 .menu-divider { height: var(--border-width); margin: 4px 8px; background: var(--separator); border: 0; }
+@media (pointer: coarse) {
+  .menu-item { min-height: 44px; }
+}
 
 /* ---------- 6. Native Modal Dialog & Mobile Bottom Sheet ---------- */
 .modal-dialog {
@@ -622,11 +631,13 @@ pre code { padding: 0; background: transparent; color: inherit; font-size: inher
 .toast.is-leaving { opacity: 0; transform: translateY(6px) scale(0.97); }
 .toast-msg { flex: 1 1 auto; min-width: 0; }
 .toast-close {
+  position: relative;
   display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
   width: 30px; height: 30px; padding: 0; border: 0; border-radius: var(--radius-pill);
   background: transparent; color: currentColor; opacity: 0.72;
   transition: opacity var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out);
 }
+.toast-close::after { content: ""; position: absolute; inset: -7px; }
 .toast-close:active { opacity: 1; background: var(--fill-2); }
 /* Layer semantic tint over opaque --bg-cell so dark-mode toasts never bleed page content */
 .toast--ok { background: linear-gradient(var(--ok-bg), var(--ok-bg)), var(--bg-cell); border-color: var(--ok-border); color: var(--ok-text); }

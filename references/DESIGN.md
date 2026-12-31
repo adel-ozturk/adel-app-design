@@ -158,13 +158,13 @@ Tonal layering leads; shadows are structural and whisper-quiet, paired with `--b
 
 ## Components
 
-- **Buttons (`.btn`):** Tactile, `44px` min-height (`36px` `.btn--sm`, `32px` `.btn--xs`), `--radius-md`, `font-weight: 600`. Variants: `--primary`, `--secondary`, `--ghost`, `--ok`, `--danger`, `--destructive`, `--cta`.
+- **Buttons (`.btn`):** Tactile, `44px` min-height (`--radius-md`, `font-weight: 600`). Compact variants (`.btn--sm` at `36px`, `.btn--xs` at `32px`, `.chip` at `36px`, `.toast-close` at `30px`) keep crisp visual density while expanding their interactive hit area to **≥ 44×44px** via invisible `::after` pseudo-elements (matching `.segmented-btn::before`). Variants: `--primary`, `--secondary`, `--ghost`, `--ok`, `--danger`, `--destructive`, `--cta`.
 - **KPI Cards (`.kpi-grid`, `.kpi-card`, `.kpi-label`, `.kpi-value`, `.kpi-bar`):** Opaque 2-up (mobile) / 4-up (desktop) metric cards with tabular numerals and optional progress bars.
 - **Segmented Controls (`.segmented`):** Recessed `--segment-track` container (`11px` radius) with a sliding `.seg-thumb` pill animated via `240ms var(--ease-sheet)`.
 - **Opaque Sheets, Wells & Lists (`.sheet`, `.well`, `.ios-list`, `.ios-row`):** Solid `--bg-cell` cards with inset hairlines; `.sheet--flush` for edge-to-edge list layouts.
 - **Form Controls:** `.search-input`, `.text-input`, `.select-input`, `.textarea` (`44px` min-height); toggle switch (`.switch-row` + `<input type="checkbox" role="switch" class="switch">`); custom checkbox & radio (`.check-label` + `.checkbox` / `.radio` with `:indeterminate` and Forced Colors support).
 - **Loading States:** `.skeleton` / `.skeleton-line` shimmer placeholders and `.spinner` / `.spinner--lg` indicators.
-- **Popover / Dropdown Menus (`.popover-menu`, `.menu-item`, `.menu-divider`):** Native `[popover]` top-layer menus with `@starting-style` entrance and `transition-behavior: allow-discrete`.
+- **Popover / Dropdown Menus (`.popover-menu`, `.menu-item`, `.menu-divider`):** Native `[popover]` top-layer menus with `@starting-style` entrance and `transition-behavior: allow-discrete`. `.menu-item` uses `40px` height on fine pointers and `44px` on `@media (pointer: coarse)`.
 - **Scroll-Aware Topbar (`.topbar`):** Blends seamlessly with `--bg-grouped` at `scrollY <= 8`, transitioning to frosted `.glass` (`.is-scrolled`) when content passes beneath.
 - **Floating Mobile Tab Bar (`.tab-bar`):** Centered `min(94vw, 400px)` pill (**max 5 items**) with sliding `.tab-bar-indicator` and optional `.tab-badge`.
 - **Modal / Bottom Sheet (`.modal-dialog`):** Native `<dialog closedby="any">` wired via `AdelMotion.wireDialog()` for `@starting-style` entrance, dynamic exit duration (`getAnimations()` / `transitionend`), smooth mobile swipe-to-dismiss without jump-back, animated `Escape` cancel, and backdrop light-dismiss.

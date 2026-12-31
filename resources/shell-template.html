@@ -10,11 +10,19 @@
   <!-- Inline resources/theme-init.js BEFORE stylesheets to prevent FOUC -->
   <script>
     (function () {
+      var STORAGE_KEY = 'adel_app_theme';
+      var pref = 'system';
       try {
-        var STORAGE_KEY = 'app_theme';
-        var pref = 'system';
         var raw = localStorage.getItem(STORAGE_KEY);
-        if (raw === 'light' || raw === 'dark' || raw === 'system') pref = raw;
+        if (raw === 'light' || raw === 'dark' || raw === 'system') {
+          pref = raw;
+        } else if (raw && raw.charAt(0) === '{') {
+          var parsed = JSON.parse(raw);
+          var t = parsed && parsed.settings && parsed.settings.theme;
+          if (t === 'light' || t === 'dark' || t === 'system') pref = t;
+        }
+      } catch (_e) {}
+      try {
         var isDark =
           pref === 'dark' ||
           (pref === 'system' &&
@@ -228,7 +236,7 @@
   <script src="js/motion.js"></script>
   <script>
     (function () {
-      AdelTheme.init({ storageKey: 'app_theme' });
+      AdelTheme.init({ storageKey: 'adel_app_theme' });
       AdelMotion.initPressFeedback();
       AdelMotion.initScrollEdgeHeader('.topbar');
       AdelMotion.initShortcuts();

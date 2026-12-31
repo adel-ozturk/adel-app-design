@@ -613,7 +613,7 @@
 
   function createThemeController(opts) {
     var options = opts || {};
-    var storageKey = options.storageKey || 'app_theme';
+    var storageKey = options.storageKey || 'adel_app_theme';
     var toggleSelector = options.toggleSelector || '.theme-toggle';
     var labels = Object.assign(
       { system: 'System', light: 'Light', dark: 'Dark' },

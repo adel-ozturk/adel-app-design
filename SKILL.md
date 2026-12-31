@@ -12,7 +12,7 @@ description: >-
 
 Standard visual language, responsive shell, motion grammar, and UX baseline for Adel's web apps, learning trainers, and interactive dashboards.
 
-See [references/DESIGN.md](./references/DESIGN.md) for the full design specification and token rationale, and [resources/shell-template.html](./resources/shell-template.html) for the copy-ready HTML blueprint.
+See [references/DESIGN.md](./references/DESIGN.md) for the full design specification, [references/API.md](./references/API.md) for the runtime API contract, [resources/shell-template.html](./resources/shell-template.html) for the copy-ready HTML blueprint, and [demo/index.html](./demo/index.html) for the live interactive integration demo.
 
 ## Scope, Framework Boundaries & Skill Precedence
 
@@ -35,7 +35,7 @@ See [references/DESIGN.md](./references/DESIGN.md) for the full design specifica
    - Mobile (`< 900px`): Floating pill `.tab-bar` at bottom (**cap at ≤ 5 items**) with sliding `.tab-bar-indicator`, safe-area insets (`viewport-fit=cover`), and compact `.topbar` utility buttons.
    - Dialogs (`<dialog class="modal-dialog" closedby="any">`): Centered modal on desktop; native bottom sheet (`< 640px`) with drag handle (`::before`) and swipe-to-dismiss, animated `Escape` cancel, and backdrop light-dismiss via `AdelMotion.wireDialog(dialog)`.
 4. **System Accessibility & Touch Craft:**
-   - Minimum `44px` interactive hit targets; `touch-action: manipulation`; `font-variant-numeric: tabular-nums` for counters, percentages, dates, and timers.
+   - Minimum **`44×44px` interactive hit targets** on every control (compact `32–36px` visual variants such as `.btn--sm`, `.btn--xs`, `.chip`, `.toast-close`, `.rail-timer-btn`, `.rail-mode-btn`, and desktop `40px` `.topbar-icon-btn` / `.theme-toggle` expand their invisible hit area to `44px` via `::after`; `.menu-item` enforces `44px` on `@media (pointer: coarse)`). Always set `touch-action: manipulation` and `font-variant-numeric: tabular-nums` for counters, percentages, dates, and timers.
    - Gate all `:hover` styles inside `@media (hover: hover) and (pointer: fine)` so touch devices never get sticky hover states.
    - Honor `prefers-reduced-motion: reduce`, `prefers-reduced-transparency: reduce`, `prefers-contrast: more`, `forced-colors: active`, and `@supports not (backdrop-filter: blur(1px))`.
    - Use `--border-width` (`1px` on 1x displays, `0.5px` on `≥ 2dppx` HiDPI) so borders never vanish on standard Windows screens.
@@ -65,14 +65,14 @@ See [references/DESIGN.md](./references/DESIGN.md) for the full design specifica
    - Call `AdelMotion.updateTabIndicator(bar, indicator, didChange)` on navigation; tapping the active tab smooth-scrolls to top.
    - Use `AdelMotion.toast(msg, variant)` for feedback (opaque-backed in Dark mode, hover/focus-pausing, dismissible, `role="alert"` and persistent for `danger`) and `.inline-confirm` banners instead of browser `confirm()`.
 4. **PWA & Offline Discipline:**
-   - Use project-specific `localStorage` keys and `sw.js` cache names.
-   - Ensure `sw.js` caches `tokens.css`, `shell.css`, `app.css`, and `motion.js` alongside app scripts/data.
+   - Use project-specific `localStorage` keys (default `'adel_app_theme'`) and cache names.
+   - Start from [resources/sw-template.js](./resources/sw-template.js) (`sw.js`) so `tokens.css`, `shell.css`, `app.css`, and `motion.js` are pre-cached with stale-while-revalidate updates.
    - Never persist tokens or secrets in exported JSON backups or repository files.
 
 ## Final Verification Checklist
 
 Before shipping, verify:
-1. All unit tests, JS syntax checks (`node --check`), and contrast checks (`node scripts/check-contrast.mjs` if tokens changed) pass.
+1. Run `npm test` (JS syntax checks, 46/46 WCAG AA contrast checks, CSS/token/hit-target contract tests, and `vm` runtime tests for `theme-init.js`, `AdelTheme`, and `AdelMotion`).
 2. Light, Dark, and System themes render cleanly with zero FOUC, live OS switching, and opaque dark-mode semantic toasts.
 3. Desktop (`≥ 900px`) rail, tablet, and mobile (`390px`) floating tab bar (≤ 5 items) + swipe-to-dismiss bottom-sheet modal (`Escape` + backdrop click) work with zero console errors or horizontal overflow.
 4. `prefers-reduced-motion: reduce` and `prefers-reduced-transparency: reduce` behave cleanly.
