@@ -1,33 +1,50 @@
 /* ==========================================================================
-   Adel App Design System · Fluid Motion & Micro-Interaction Utilities
-   Exposes window.AdelMotion
+   Adel App Design System · Fluid Motion, Dialogs, Toasts & Theme Runtime
+   Exposes window.AdelMotion and window.AdelTheme
+   Vanilla HTML/CSS/JS runtime (for React/Vue/Svelte, import tokens.css &
+   shell.css only and avoid syncSegmented on framework-managed DOM).
    ========================================================================== */
 (function (global) {
   'use strict';
 
+  var SVG_NS = 'http://www.w3.org/2000/svg';
   var segThumbCache = new Map();
   var lastInteractedSegId = null;
   var lastInteractedAt = 0;
   var themeTransitionTimer = null;
-  var dialogClosingTimers = new WeakMap();
+  var dialogCloseCleanups = new WeakMap();
+  var wiredDialogs = new WeakSet();
 
   function prefersReducedMotion() {
     return Boolean(global.matchMedia && global.matchMedia('(prefers-reduced-motion: reduce)').matches);
   }
 
-  function pulsePopClass(el, ms) {
-    if (!el || prefersReducedMotion()) return;
-    el.classList.remove('is-popping');
-    void el.offsetWidth;
-    el.classList.add('is-popping');
-    setTimeout(function () {
-      el.classList.remove('is-popping');
-    }, ms || 260);
+  function createSvgIcon(shapes, className) {
+    var svg = document.createElementNS(SVG_NS, 'svg');
+    svg.setAttribute('class', className || 'icon icon--sm');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('fill', 'none');
+    svg.setAttribute('stroke', 'currentColor');
+    svg.setAttribute('stroke-width', '1.75');
+    svg.setAttribute('stroke-linecap', 'round');
+    svg.setAttribute('stroke-linejoin', 'round');
+    svg.setAttribute('aria-hidden', 'true');
+    for (var i = 0; i < shapes.length; i++) {
+      var spec = shapes[i];
+      var node = document.createElementNS(SVG_NS, spec[0]);
+      var attrs = spec[1];
+      for (var key in attrs) {
+        if (Object.prototype.hasOwnProperty.call(attrs, key)) {
+          node.setAttribute(key, attrs[key]);
+        }
+      }
+      svg.appendChild(node);
+    }
+    return svg;
   }
 
   function initPressFeedback(extraSelector) {
-    var baseSelector =
-      'button:not(:disabled), a.btn, a.chip, a.resource-link, label.btn, .chk';
+    var baseSelector = 'button:not(:disabled), a.btn, a.chip, label.btn, .ios-row';
     var pressSelector = extraSelector ? baseSelector + ', ' + extraSelector : baseSelector;
     var activePress = null;
 
@@ -135,7 +152,6 @@
       var height = active.offsetHeight;
       if (width <= 0 || height <= 0) return;
 
-      var variant = active.getAttribute('data-seg-variant') || 'default';
       var prev = segThumbCache.get(segId);
       var moved =
         Boolean(prev) &&
@@ -146,20 +162,17 @@
 
       if (shouldAnimate) {
         thumb.classList.add('is-instant');
-        thumb.setAttribute('data-variant', prev.variant || variant);
         thumb.style.width = prev.width + 'px';
         thumb.style.height = prev.height + 'px';
         thumb.style.transform = 'translate3d(' + prev.left + 'px, ' + prev.top + 'px, 0)';
         thumb.classList.add('is-ready');
         void thumb.offsetWidth;
         thumb.classList.remove('is-instant');
-        thumb.setAttribute('data-variant', variant);
         thumb.style.width = width + 'px';
         thumb.style.height = height + 'px';
         thumb.style.transform = 'translate3d(' + left + 'px, ' + top + 'px, 0)';
       } else {
         thumb.classList.add('is-instant');
-        thumb.setAttribute('data-variant', variant);
         thumb.style.width = width + 'px';
         thumb.style.height = height + 'px';
         thumb.style.transform = 'translate3d(' + left + 'px, ' + top + 'px, 0)';
@@ -174,7 +187,7 @@
         }
       }
 
-      segThumbCache.set(segId, { left: left, top: top, width: width, height: height, variant: variant });
+      segThumbCache.set(segId, { left: left, top: top, width: width, height: height });
     });
   }
 
@@ -199,7 +212,7 @@
 
   function updateTabIndicator(barEl, indicatorEl, animate) {
     if (!barEl || !indicatorEl || barEl.offsetParent === null) return;
-    var active = barEl.querySelector('.tab-item.is-active');
+    var active = barEl.querySelector('.tab-item.is-active, .tab-item[aria-current="page"]');
     if (!active) return;
 
     var left = active.offsetLeft;
@@ -228,28 +241,85 @@
     indicatorEl.classList.add('is-ready');
   }
 
-  function closeDialogAnimated(dialogEl) {
+  function closeDialogAnimated(dialogEl, opts) {
     if (!dialogEl || !dialogEl.open) return;
-    var prevTimer = dialogClosingTimers.get(dialogEl);
-    if (prevTimer) {
-      clearTimeout(prevTimer);
-      dialogClosingTimers.delete(dialogEl);
+
+    var prevCleanup = dialogCloseCleanups.get(dialogEl);
+    if (prevCleanup) {
+      prevCleanup();
+      dialogCloseCleanups.delete(dialogEl);
     }
-    dialogEl.style.transition = '';
-    dialogEl.style.transform = '';
+
+    var fromSwipe = Boolean(opts && opts.fromSwipe);
+    var returnValue = opts && opts.returnValue !== undefined ? opts.returnValue : undefined;
+
+    function finishClose() {
+      dialogCloseCleanups.delete(dialogEl);
+      dialogEl.classList.remove('is-closing');
+      dialogEl.style.transition = '';
+      dialogEl.style.transform = '';
+      if (dialogEl.open && typeof dialogEl.close === 'function') {
+        if (returnValue !== undefined) {
+          dialogEl.close(returnValue);
+        } else {
+          dialogEl.close();
+        }
+      }
+    }
+
     if (prefersReducedMotion()) {
-      if (typeof dialogEl.close === 'function') dialogEl.close();
+      finishClose();
       return;
     }
-    dialogEl.classList.add('is-closing');
-    var timer = setTimeout(function () {
-      dialogClosingTimers.delete(dialogEl);
-      dialogEl.classList.remove('is-closing');
-      if (dialogEl.open && typeof dialogEl.close === 'function') {
-        dialogEl.close();
+
+    if (fromSwipe && dialogEl.style.transform) {
+      // Preserve current drag offset as the before-change style so the sheet slides
+      // smoothly to 100% without jumping back to 0px for a frame.
+      void dialogEl.offsetHeight;
+      dialogEl.style.transition = '';
+      dialogEl.classList.add('is-closing');
+      dialogEl.style.transform = 'translate3d(0, 100%, 0)';
+    } else {
+      dialogEl.style.transition = '';
+      dialogEl.style.transform = '';
+      dialogEl.classList.add('is-closing');
+    }
+
+    var settled = false;
+    var fallbackTimer = null;
+
+    function done() {
+      if (settled) return;
+      settled = true;
+      if (fallbackTimer) clearTimeout(fallbackTimer);
+      dialogEl.removeEventListener('transitionend', onTransitionEnd);
+      finishClose();
+    }
+
+    function onTransitionEnd(e) {
+      if (e.target !== dialogEl) return;
+      if (e.propertyName === 'transform' || e.propertyName === 'opacity') {
+        done();
       }
-    }, 190);
-    dialogClosingTimers.set(dialogEl, timer);
+    }
+
+    dialogCloseCleanups.set(dialogEl, function cancelPending() {
+      settled = true;
+      if (fallbackTimer) clearTimeout(fallbackTimer);
+      dialogEl.removeEventListener('transitionend', onTransitionEnd);
+    });
+
+    if (typeof dialogEl.getAnimations === 'function') {
+      var anims = dialogEl.getAnimations();
+      if (anims.length > 0) {
+        Promise.allSettled(anims.map(function (a) { return a.finished; })).then(done);
+        fallbackTimer = setTimeout(done, 420);
+        return;
+      }
+    }
+
+    dialogEl.addEventListener('transitionend', onTransitionEnd);
+    fallbackTimer = setTimeout(done, 320);
   }
 
   function initDialogSwipeDismiss(dialogEl, onClose) {
@@ -257,7 +327,11 @@
     var header = dialogEl.querySelector('.modal-header');
     if (!header) return;
 
-    var closeFn = typeof onClose === 'function' ? onClose : function () { closeDialogAnimated(dialogEl); };
+    var closeFn =
+      typeof onClose === 'function'
+        ? onClose
+        : function (opts) { closeDialogAnimated(dialogEl, opts); };
+
     var dragging = false;
     var startY = 0;
     var lastY = 0;
@@ -303,148 +377,115 @@
     function endDrag() {
       if (!dragging) return;
       dragging = false;
-      if (currentDy > 90 || (currentDy > 28 && velocity > 0.35)) {
-        closeFn();
+      var dy = currentDy;
+      currentDy = 0;
+
+      if (dy > 90 || (dy > 28 && velocity > 0.35)) {
+        closeFn({ fromSwipe: true });
       } else {
         dialogEl.style.transition = 'transform 300ms cubic-bezier(0.32, 0.72, 0, 1)';
         dialogEl.style.transform = 'translate3d(0, 0, 0)';
-        setTimeout(function () {
+        var cleared = false;
+        var clearSnap = function () {
+          if (cleared) return;
+          cleared = true;
+          dialogEl.removeEventListener('transitionend', clearSnap);
           dialogEl.style.transition = '';
           dialogEl.style.transform = '';
-        }, 320);
+        };
+        dialogEl.addEventListener('transitionend', clearSnap, { once: true });
+        setTimeout(clearSnap, 340);
       }
-      currentDy = 0;
     }
 
     header.addEventListener('touchend', endDrag, { passive: true });
     header.addEventListener('touchcancel', endDrag, { passive: true });
   }
 
-  function hasScrollableAncestor(target, dy) {
-    var node = target && target.nodeType === 1 ? target : null;
-    while (node && node !== document.body && node !== document.documentElement) {
-      var style = global.getComputedStyle(node);
-      var oy = style.overflowY;
-      if ((oy === 'auto' || oy === 'scroll') && node.scrollHeight > node.clientHeight + 2) {
-        if (dy > 0 && node.scrollTop > 0) return true;
-        if (dy < 0 && node.scrollTop + node.clientHeight < node.scrollHeight - 2) return true;
+  function wireDialog(dialogEl, opts) {
+    if (!dialogEl || wiredDialogs.has(dialogEl)) return;
+    wiredDialogs.add(dialogEl);
+
+    var options = opts || {};
+    var lightDismiss = options.lightDismiss !== false;
+    var closeFn = function (closeOpts) {
+      if (typeof options.onClose === 'function') {
+        options.onClose(closeOpts);
+      } else {
+        closeDialogAnimated(dialogEl, closeOpts);
       }
-      node = node.parentElement;
+    };
+
+    // Intercept Escape and native closedby="any" close requests so exit animates cleanly
+    dialogEl.addEventListener('cancel', function (e) {
+      e.preventDefault();
+      closeFn({ fromSwipe: false });
+    });
+
+    // Backdrop light-dismiss (works in Safari without closedby and animates in all browsers)
+    if (lightDismiss) {
+      dialogEl.addEventListener('click', function (e) {
+        if (e.target !== dialogEl) return;
+        var rect = dialogEl.getBoundingClientRect();
+        var inside =
+          rect.top <= e.clientY &&
+          e.clientY <= rect.top + rect.height &&
+          rect.left <= e.clientX &&
+          e.clientX <= rect.left + rect.width;
+        if (!inside) {
+          closeFn({ fromSwipe: false });
+        }
+      });
     }
-    return false;
+
+    // Declarative close buttons inside dialog
+    dialogEl.addEventListener('click', function (e) {
+      var btn = e.target && e.target.closest ? e.target.closest('[data-dialog-close]') : null;
+      if (btn && dialogEl.contains(btn)) {
+        closeFn({ fromSwipe: false });
+      }
+    });
+
+    initDialogSwipeDismiss(dialogEl, closeFn);
   }
 
-  function initMobileRubberBand(canvasEl) {
-    if (!canvasEl) return;
-    var startX = 0;
-    var startY = 0;
-    var anchorY = 0;
-    var pulling = false;
-    var lockedOut = false;
-    var currentOffset = 0;
-    var settleTimer = null;
+  function initShortcuts(opts) {
+    var options = opts || {};
+    var searchSelector = options.searchSelector || '.search-input, [data-search-input]';
 
-    function clearTransform() {
-      if (settleTimer) {
-        clearTimeout(settleTimer);
-        settleTimer = null;
+    function onKeyDown(e) {
+      if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
+
+      var target = e.target;
+      var inField =
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable);
+
+      if (e.key === '/' && !inField) {
+        if (document.querySelector('dialog[open]')) return;
+        var input = document.querySelector(searchSelector);
+        if (input && input.offsetParent !== null) {
+          e.preventDefault();
+          input.focus();
+          if (typeof input.select === 'function') input.select();
+        }
+      } else if (e.key === 'Escape' && target && target.matches && target.matches(searchSelector)) {
+        if (target.value) {
+          target.value = '';
+          target.dispatchEvent(new Event('input', { bubbles: true }));
+        } else {
+          target.blur();
+        }
       }
-      canvasEl.style.transition = '';
-      canvasEl.style.transform = '';
-      canvasEl.style.willChange = '';
-      currentOffset = 0;
     }
 
-    document.addEventListener(
-      'touchstart',
-      function (e) {
-        if (prefersReducedMotion() || e.touches.length !== 1) return;
-        if (document.querySelector('dialog[open]')) return;
-        if (e.target && e.target.closest('input, textarea, select, [contenteditable]')) return;
-        if (settleTimer) clearTransform();
-        var t = e.touches[0];
-        startX = t.clientX;
-        startY = t.clientY;
-        anchorY = t.clientY;
-        pulling = false;
-        lockedOut = false;
-        currentOffset = 0;
-      },
-      { passive: true }
-    );
-
-    document.addEventListener(
-      'touchmove',
-      function (e) {
-        if (lockedOut || prefersReducedMotion() || e.touches.length !== 1) return;
-        if (document.querySelector('dialog[open]')) return;
-        var t = e.touches[0];
-        var dx = t.clientX - startX;
-        var dy = t.clientY - startY;
-
-        if (!pulling) {
-          if (Math.abs(dx) > Math.abs(dy) * 1.15 && Math.abs(dx) > 6) {
-            lockedOut = true;
-            return;
-          }
-          var scrollY = global.scrollY || 0;
-          var maxScroll = Math.max(0, document.documentElement.scrollHeight - global.innerHeight);
-          var atTop = scrollY <= 1;
-          var atBottom = scrollY >= maxScroll - 2;
-          if ((atTop && dy > 6) || (atBottom && dy < -6)) {
-            if (hasScrollableAncestor(e.target, dy)) {
-              lockedOut = true;
-              return;
-            }
-            pulling = true;
-            anchorY = t.clientY;
-          } else {
-            return;
-          }
-        }
-
-        var pullDy = t.clientY - anchorY;
-        var sy = global.scrollY || 0;
-        var maxS = Math.max(0, document.documentElement.scrollHeight - global.innerHeight);
-        if ((pullDy > 0 && sy > 1) || (pullDy < 0 && sy < maxS - 2) || Math.abs(pullDy) < 0.5) {
-          pulling = false;
-          clearTransform();
-          return;
-        }
-
-        if (e.cancelable) e.preventDefault();
-        var maxPull = pullDy < 0 ? 88 : 72;
-        var damped = Math.sign(pullDy) * (1 - 1 / (1 + (Math.abs(pullDy) * 0.62) / 145)) * maxPull;
-        canvasEl.style.willChange = 'transform';
-        canvasEl.style.transition = 'none';
-        canvasEl.style.transform = 'translate3d(0, ' + damped.toFixed(1) + 'px, 0)';
-        currentOffset = damped;
-      },
-      { passive: false }
-    );
-
-    function finishPull() {
-      if (!pulling && Math.abs(currentOffset) < 0.5) return;
-      pulling = false;
-      if (Math.abs(currentOffset) < 0.5) {
-        clearTransform();
-        return;
-      }
-      canvasEl.style.transition = 'transform 420ms cubic-bezier(0.22, 1.08, 0.36, 1)';
-      canvasEl.style.transform = 'translate3d(0, 0, 0)';
-      var onEnd = function () {
-        canvasEl.removeEventListener('transitionend', onEnd);
-        clearTransform();
-      };
-      canvasEl.addEventListener('transitionend', onEnd, { once: true });
-      settleTimer = setTimeout(function () {
-        canvasEl.removeEventListener('transitionend', onEnd);
-        clearTransform();
-      }, 460);
-    }
-
-    document.addEventListener('touchend', finishPull, { passive: true });
-    document.addEventListener('touchcancel', finishPull, { passive: true });
+    document.addEventListener('keydown', onKeyDown);
+    return function destroy() {
+      document.removeEventListener('keydown', onKeyDown);
+    };
   }
 
   function applyThemeTransition(toggleBtn) {
@@ -463,51 +504,261 @@
     }, 220);
   }
 
-  function defaultToastIcon(variant) {
-    var paths = {
-      ok: '<polyline points="20 6 9 17 4 12"/>',
-      danger: '<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>',
-      warn: '<path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>',
-      info: '<circle cx="12" cy="12" r="9"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/>'
-    };
-    return (
-      '<svg class="icon icon--sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
-      (paths[variant] || paths.info) +
-      '</svg>'
-    );
-  }
+  var TOAST_ICONS = {
+    ok: [['polyline', { points: '20 6 9 17 4 12' }]],
+    danger: [
+      ['line', { x1: '18', y1: '6', x2: '6', y2: '18' }],
+      ['line', { x1: '6', y1: '6', x2: '18', y2: '18' }]
+    ],
+    warn: [
+      ['path', { d: 'M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z' }],
+      ['line', { x1: '12', y1: '9', x2: '12', y2: '13' }],
+      ['line', { x1: '12', y1: '17', x2: '12.01', y2: '17' }]
+    ],
+    info: [
+      ['circle', { cx: '12', cy: '12', r: '9' }],
+      ['line', { x1: '12', y1: '16', x2: '12', y2: '12' }],
+      ['line', { x1: '12', y1: '8', x2: '12.01', y2: '8' }]
+    ]
+  };
 
-  function toast(message, variant, iconSvg) {
+  var CLOSE_ICON = [
+    ['line', { x1: '18', y1: '6', x2: '6', y2: '18' }],
+    ['line', { x1: '6', y1: '6', x2: '18', y2: '18' }]
+  ];
+
+  function toast(message, variant, opts) {
     var root = document.getElementById('toast-root');
-    if (!root) return;
-    var v = variant || 'info';
+    if (!root) return null;
+
+    var v = variant && TOAST_ICONS[variant] ? variant : 'info';
+    var options = opts && typeof opts === 'object' ? opts : {};
+    var dismissible = options.dismissible !== false;
+    // Danger toasts persist until dismissed by default (WCAG 2.2.1); others auto-dismiss after 4000ms
+    var duration =
+      typeof options.duration === 'number'
+        ? options.duration
+        : v === 'danger'
+          ? 0
+          : 4000;
+
     var el = document.createElement('div');
     el.className = 'toast toast--' + v;
-    el.setAttribute('role', 'status');
+    el.setAttribute('role', v === 'danger' ? 'alert' : 'status');
+    el.setAttribute('aria-live', v === 'danger' ? 'assertive' : 'polite');
+
+    var iconNode =
+      options.iconNode && options.iconNode.nodeType === 1
+        ? options.iconNode
+        : createSvgIcon(TOAST_ICONS[v], 'icon icon--sm');
+    el.appendChild(iconNode);
+
     var span = document.createElement('span');
+    span.className = 'toast-msg';
     span.textContent = String(message || '');
-    el.innerHTML = iconSvg || defaultToastIcon(v);
     el.appendChild(span);
-    root.appendChild(el);
-    setTimeout(function () {
+
+    var timer = null;
+    var remaining = duration;
+    var startedAt = 0;
+    var dismissed = false;
+
+    function dismiss() {
+      if (dismissed) return;
+      dismissed = true;
+      if (timer) clearTimeout(timer);
       el.classList.add('is-leaving');
       setTimeout(function () {
         if (el.parentNode) el.parentNode.removeChild(el);
-      }, 240);
-    }, 3400);
+      }, prefersReducedMotion() ? 150 : 240);
+    }
+
+    if (dismissible) {
+      var closeBtn = document.createElement('button');
+      closeBtn.type = 'button';
+      closeBtn.className = 'toast-close';
+      closeBtn.setAttribute('aria-label', options.closeLabel || 'Close notification');
+      closeBtn.appendChild(createSvgIcon(CLOSE_ICON, 'icon icon--xs'));
+      closeBtn.addEventListener('click', dismiss);
+      el.appendChild(closeBtn);
+    }
+
+    function startTimer() {
+      if (duration <= 0 || dismissed || remaining <= 0) return;
+      startedAt = Date.now();
+      timer = setTimeout(dismiss, remaining);
+    }
+
+    function pauseTimer() {
+      if (!timer) return;
+      clearTimeout(timer);
+      timer = null;
+      remaining = Math.max(600, remaining - (Date.now() - startedAt));
+    }
+
+    if (duration > 0) {
+      el.addEventListener('mouseenter', pauseTimer);
+      el.addEventListener('mouseleave', startTimer);
+      el.addEventListener('focusin', pauseTimer);
+      el.addEventListener('focusout', startTimer);
+      startTimer();
+    }
+
+    root.appendChild(el);
+    return { dismiss: dismiss, el: el };
+  }
+
+  /* ---------- AdelTheme: 3-Way Theme Controller (system -> light -> dark) ---------- */
+  var THEME_ORDER = ['system', 'light', 'dark'];
+
+  function createThemeController(opts) {
+    var options = opts || {};
+    var storageKey = options.storageKey || 'app_theme';
+    var toggleSelector = options.toggleSelector || '.theme-toggle';
+    var labels = Object.assign(
+      { system: 'System', light: 'Light', dark: 'Dark' },
+      options.labels || {}
+    );
+    var mql = global.matchMedia ? global.matchMedia('(prefers-color-scheme: dark)') : null;
+    var currentPref = 'system';
+
+    function readStored() {
+      try {
+        var raw = localStorage.getItem(storageKey);
+        if (raw === 'light' || raw === 'dark' || raw === 'system') return raw;
+        if (raw && raw.charAt(0) === '{') {
+          var parsed = JSON.parse(raw);
+          var t = parsed && parsed.settings && parsed.settings.theme;
+          if (t === 'light' || t === 'dark' || t === 'system') return t;
+        }
+      } catch (_e) {}
+      return 'system';
+    }
+
+    function writeStored(pref) {
+      try {
+        if (pref === 'system') {
+          localStorage.removeItem(storageKey);
+        } else {
+          localStorage.setItem(storageKey, pref);
+        }
+      } catch (_e) {}
+    }
+
+    function resolve(pref) {
+      if (pref === 'dark') return 'dark';
+      if (pref === 'light') return 'light';
+      return mql && mql.matches ? 'dark' : 'light';
+    }
+
+    function syncUI(pref, resolved) {
+      var root = document.documentElement;
+      root.setAttribute('data-theme', resolved);
+      root.setAttribute('data-theme-pref', pref);
+
+      var csMeta = document.querySelector('meta[name="color-scheme"]');
+      if (csMeta) csMeta.setAttribute('content', pref === 'system' ? 'light dark' : pref);
+
+      var tcMeta = document.querySelector('meta[name="theme-color"]');
+      if (tcMeta) tcMeta.setAttribute('content', resolved === 'dark' ? '#000000' : '#F2F2F7');
+
+      var resolvedLabel = resolved === 'dark' ? labels.dark : labels.light;
+      var text = pref === 'system' ? labels.system : labels[pref];
+      var aria =
+        pref === 'system'
+          ? 'Theme: ' + labels.system + ' (' + resolvedLabel + '). Click to switch.'
+          : 'Theme: ' + labels[pref] + '. Click to switch.';
+
+      document.querySelectorAll(toggleSelector).forEach(function (btn) {
+        btn.setAttribute('aria-label', aria);
+        btn.setAttribute('title', aria);
+        var labelEl = btn.querySelector('.theme-toggle-label');
+        if (labelEl) labelEl.textContent = text;
+      });
+    }
+
+    function setTheme(pref, setOpts) {
+      var next = THEME_ORDER.indexOf(pref) !== -1 ? pref : 'system';
+      var o = setOpts || {};
+      currentPref = next;
+      if (o.persist !== false) writeStored(next);
+      if (o.animate) applyThemeTransition(o.toggleBtn || null);
+      var resolved = resolve(next);
+      syncUI(next, resolved);
+      if (typeof options.onChange === 'function') {
+        options.onChange({ preference: next, resolved: resolved });
+      }
+      return { preference: next, resolved: resolved };
+    }
+
+    function cycle(toggleBtn) {
+      var idx = THEME_ORDER.indexOf(currentPref);
+      var next = THEME_ORDER[(idx + 1) % THEME_ORDER.length];
+      return setTheme(next, { persist: true, animate: true, toggleBtn: toggleBtn });
+    }
+
+    function onClick(e) {
+      var btn = e.target && e.target.closest ? e.target.closest(toggleSelector) : null;
+      if (!btn) return;
+      cycle(btn);
+    }
+
+    function onMediaChange() {
+      if (currentPref !== 'system') return;
+      var resolved = resolve('system');
+      syncUI('system', resolved);
+      if (typeof options.onChange === 'function') {
+        options.onChange({ preference: 'system', resolved: resolved });
+      }
+    }
+
+    function onStorage(e) {
+      if (e.key !== storageKey && e.key !== null) return;
+      var next = readStored();
+      if (next !== currentPref) {
+        setTheme(next, { persist: false, animate: false });
+      }
+    }
+
+    currentPref = readStored();
+    syncUI(currentPref, resolve(currentPref));
+
+    document.addEventListener('click', onClick);
+    if (mql && typeof mql.addEventListener === 'function') {
+      mql.addEventListener('change', onMediaChange);
+    }
+    global.addEventListener('storage', onStorage);
+
+    return {
+      getPreference: function () { return currentPref; },
+      getResolved: function () { return resolve(currentPref); },
+      setTheme: setTheme,
+      cycle: cycle,
+      destroy: function () {
+        document.removeEventListener('click', onClick);
+        if (mql && typeof mql.removeEventListener === 'function') {
+          mql.removeEventListener('change', onMediaChange);
+        }
+        global.removeEventListener('storage', onStorage);
+      }
+    };
   }
 
   global.AdelMotion = {
     prefersReducedMotion: prefersReducedMotion,
-    pulsePopClass: pulsePopClass,
     initPressFeedback: initPressFeedback,
     syncSegmented: syncSegmented,
     initScrollEdgeHeader: initScrollEdgeHeader,
     updateTabIndicator: updateTabIndicator,
     closeDialogAnimated: closeDialogAnimated,
     initDialogSwipeDismiss: initDialogSwipeDismiss,
-    initMobileRubberBand: initMobileRubberBand,
+    wireDialog: wireDialog,
+    initShortcuts: initShortcuts,
     applyThemeTransition: applyThemeTransition,
     toast: toast
+  };
+
+  global.AdelTheme = {
+    init: createThemeController
   };
 })(window);

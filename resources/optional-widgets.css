@@ -1,0 +1,54 @@
+/* ==========================================================================
+   Adel App Design System · Optional Sidebar & Study Widgets
+   Load AFTER tokens.css and shell.css only if your app includes these widgets.
+   ========================================================================== */
+
+/* Optional Focus Timer Widget (place inside .rail above .rail-footer) */
+.rail-timer {
+  margin: 0 12px 12px;
+  padding: 12px;
+  border-radius: var(--radius-md);
+  background: var(--bg-cell);
+  border: var(--border-width) solid var(--separator);
+}
+.rail-timer-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.rail-timer-label { font-size: 0.78rem; font-weight: 600; color: var(--label-2); }
+.rail-timer-modes {
+  position: relative; display: inline-flex; padding: 2px;
+  border-radius: 8px; background: var(--segment-track); gap: 2px;
+}
+.rail-mode-btn {
+  position: relative; z-index: 1;
+  border: 0; background: transparent; color: var(--label); font-size: 0.72rem; font-weight: 500;
+  padding: 4px 8px; border-radius: 6px; font-variant-numeric: tabular-nums;
+  transition: color var(--dur-fast) var(--ease-out), opacity var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
+}
+.rail-mode-btn:active, .rail-mode-btn.is-pressed { transform: scale(0.95); opacity: 0.82; }
+.rail-mode-btn.is-active { background: var(--segment-selected); color: var(--label); font-weight: 700; box-shadow: var(--shadow-sm); }
+.rail-timer-modes.has-thumb .rail-mode-btn.is-active { background: transparent; box-shadow: none; }
+.rail-timer-modes .seg-thumb { border-radius: 6px; box-shadow: var(--shadow-sm); }
+
+.rail-timer-display {
+  margin: 8px 0 10px; font-family: var(--font-mono); font-size: 1.45rem; font-weight: 700;
+  font-variant-numeric: tabular-nums; text-align: center; line-height: 1.1;
+}
+.rail-timer.is-running .rail-timer-display { color: var(--accent-text); }
+.rail-timer-controls { display: grid; grid-template-columns: 1fr auto; gap: 6px; }
+.rail-timer-btn {
+  min-height: 36px; padding: 0 12px; border-radius: var(--radius-sm); border: 0;
+  background: var(--fill-2); color: var(--label); font-size: 0.8125rem; font-weight: 600;
+  transition: opacity var(--dur-fast) var(--ease-out), filter var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
+}
+.rail-timer-btn:active, .rail-timer-btn.is-pressed { transform: scale(0.96); filter: brightness(0.9); }
+.rail-timer-btn--primary { background: var(--accent-fill); color: var(--accent-ink); }
+
+@media (hover: hover) and (pointer: fine) {
+  .rail-timer-btn:hover { opacity: 0.9; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rail-mode-btn:active, .rail-mode-btn.is-pressed,
+  .rail-timer-btn:active, .rail-timer-btn.is-pressed {
+    transform: none !important;
+  }
+}

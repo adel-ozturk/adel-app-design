@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="theme-color" content="#F2F2F7" />
+  <title>App Title</title>
+
+  <!-- Inline resources/theme-init.js BEFORE stylesheets to prevent FOUC -->
+  <script>
+    (function () {
+      try {
+        var STORAGE_KEY = 'app_theme';
+        var pref = 'system';
+        var raw = localStorage.getItem(STORAGE_KEY);
+        if (raw === 'light' || raw === 'dark' || raw === 'system') pref = raw;
+        var isDark =
+          pref === 'dark' ||
+          (pref === 'system' &&
+            window.matchMedia &&
+            window.matchMedia('(prefers-color-scheme: dark)').matches);
+        var root = document.documentElement;
+        root.setAttribute('data-theme', isDark ? 'dark' : 'light');
+        root.setAttribute('data-theme-pref', pref);
+        var csMeta = document.querySelector('meta[name="color-scheme"]');
+        if (csMeta) csMeta.setAttribute('content', pref === 'system' ? 'light dark' : pref);
+        var tcMeta = document.querySelector('meta[name="theme-color"]');
+        if (tcMeta) tcMeta.setAttribute('content', isDark ? '#000000' : '#F2F2F7');
+      } catch (_e) {}
+    })();
+  </script>
+
+  <!-- Load stylesheets in exact order: tokens -> shell -> (optional-widgets) -> app -->
+  <link rel="stylesheet" href="styles/tokens.css" />
+  <link rel="stylesheet" href="styles/shell.css" />
+  <link rel="stylesheet" href="styles/app.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main-canvas">Skip to content</a>
+
+  <div class="app-shell">
+    <!-- Desktop Sidebar Rail (>= 900px, Liquid Glass chrome) -->
+    <aside class="rail glass" aria-label="Primary navigation">
+      <div class="rail-brand">
+        <span class="rail-brand-mark" aria-hidden="true">
+          <svg class="brand-svg" viewBox="0 0 36 36" fill="none">
+            <rect width="36" height="36" rx="10" fill="var(--accent-fill)" />
+            <path d="M12 24L18 11L24 24M14.2 19.5H21.8" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </span>
+        <div class="rail-brand-text">
+          <span class="rail-brand-title">App Name</span>
+          <span class="rail-brand-sub">Workspace Subtitle</span>
+        </div>
+      </div>
+
+      <nav class="rail-nav">
+        <button type="button" class="rail-item is-active" data-nav="overview" aria-current="page">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" />
+            <rect x="3" y="14" width="7" height="7" rx="1.5" /><rect x="14" y="14" width="7" height="7" rx="1.5" />
+          </svg>
+          <span class="rail-item-label">Overview</span>
+        </button>
+
+        <button type="button" class="rail-item" data-nav="items">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="8" y1="6" x2="21" y2="6" /><line x1="8" y1="12" x2="21" y2="12" /><line x1="8" y1="18" x2="21" y2="18" />
+            <circle cx="4" cy="6" r="1" /><circle cx="4" cy="12" r="1" /><circle cx="4" cy="18" r="1" />
+          </svg>
+          <span class="rail-item-label">Library</span>
+          <span class="rail-badge">3</span>
+        </button>
+
+        <button type="button" class="rail-item" data-nav="settings">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="3" />
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+          </svg>
+          <span class="rail-item-label">Settings</span>
+        </button>
+      </nav>
+
+      <div class="rail-footer">
+        <button type="button" class="rail-footer-btn" id="open-utility-dialog">
+          <span class="status-dot" data-status="ok" aria-hidden="true"></span>
+          <span class="rail-footer-label">Backup &amp; Data</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="workspace">
+      <header class="topbar">
+        <div class="topbar-left">
+          <h1 class="topbar-title" id="topbar-title">Overview</h1>
+        </div>
+        <div class="topbar-utils">
+          <button type="button" class="topbar-icon-btn topbar-icon-btn--mobile" id="open-utility-dialog-mobile" aria-label="Backup and Data">
+            <span class="status-dot" data-status="ok" aria-hidden="true"></span>
+            <svg class="icon icon--sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="7 10 12 15 17 10" /><line x1="12" y1="15" x2="12" y2="3" />
+            </svg>
+          </button>
+
+          <button type="button" class="theme-toggle" aria-label="Theme: System. Click to switch.">
+            <svg class="icon icon--sm icon-system" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="2" y="3" width="20" height="14" rx="2" /><line x1="8" y1="21" x2="16" y2="21" /><line x1="12" y1="17" x2="12" y2="21" />
+            </svg>
+            <svg class="icon icon--sm icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
+            </svg>
+            <svg class="icon icon--sm icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+            </svg>
+            <span class="theme-toggle-label">System</span>
+          </button>
+        </div>
+      </header>
+
+      <main id="main-canvas" class="main-canvas" tabindex="-1">
+        <!-- Render view updates inside #view-root; keep outer shell persistent -->
+        <div id="view-root" class="view-stack">
+          <section class="kpi-grid" aria-label="Summary metrics">
+            <article class="kpi-card">
+              <span class="kpi-label">Completed</span>
+              <span class="kpi-value">68%</span>
+              <div class="kpi-bar"><div class="kpi-bar-fill kpi-bar-fill--accent" style="width: 68%"></div></div>
+            </article>
+            <article class="kpi-card">
+              <span class="kpi-label">Active Items</span>
+              <span class="kpi-value">14</span>
+            </article>
+          </section>
+
+          <section class="sheet">
+            <div class="sheet-header">
+              <div>
+                <h2>Workspace</h2>
+                <p class="sheet-subtitle">Opaque content card on the grouped canvas.</p>
+              </div>
+              <div class="filter-bar">
+                <div class="search-wrap">
+                  <svg class="icon icon--sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" />
+                  </svg>
+                  <input class="search-input" type="search" placeholder="Filter..." aria-label="Filter items" />
+                  <kbd class="kbd" aria-hidden="true">/</kbd>
+                </div>
+
+                <div class="segmented" data-seg-id="main-filter" role="tablist" aria-label="View mode">
+                  <button type="button" class="segmented-btn is-active" role="tab" aria-selected="true">All</button>
+                  <button type="button" class="segmented-btn" role="tab" aria-selected="false">Active</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="well">
+              <label class="switch-row">
+                <span>Enable offline cache</span>
+                <input type="checkbox" role="switch" class="switch" checked />
+              </label>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+
+    <!-- Floating Mobile Bottom Tab Bar (< 900px, Liquid Glass chrome, MAX 5 items) -->
+    <nav class="tab-bar glass" id="mobile-tab-bar" aria-label="Primary navigation">
+      <span class="tab-bar-indicator" id="tab-bar-indicator" aria-hidden="true"></span>
+
+      <button type="button" class="tab-item is-active" data-nav="overview" aria-current="page">
+        <span class="tab-icon-wrap">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" />
+            <rect x="3" y="14" width="7" height="7" rx="1.5" /><rect x="14" y="14" width="7" height="7" rx="1.5" />
+          </svg>
+        </span>
+        <span class="tab-label">Overview</span>
+      </button>
+
+      <button type="button" class="tab-item" data-nav="items">
+        <span class="tab-icon-wrap">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="8" y1="6" x2="21" y2="6" /><line x1="8" y1="12" x2="21" y2="12" /><line x1="8" y1="18" x2="21" y2="18" />
+            <circle cx="4" cy="6" r="1" /><circle cx="4" cy="12" r="1" /><circle cx="4" cy="18" r="1" />
+          </svg>
+          <span class="tab-badge">3</span>
+        </span>
+        <span class="tab-label">Library</span>
+      </button>
+
+      <button type="button" class="tab-item" data-nav="settings">
+        <span class="tab-icon-wrap">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="3" />
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+          </svg>
+        </span>
+        <span class="tab-label">Settings</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Native Modal Dialog (Desktop centered / Mobile swipe-to-dismiss bottom sheet) -->
+  <dialog id="app-dialog" class="modal-dialog" closedby="any" aria-labelledby="app-dialog-title">
+    <div class="modal-header">
+      <h2 class="modal-title" id="app-dialog-title">Backup &amp; Data</h2>
+      <button type="button" class="icon-btn" data-dialog-close aria-label="Close dialog">
+        <svg class="icon icon--sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
+        </svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <p class="field-hint">Export or import local app state as JSON.</p>
+      <div class="action-bar">
+        <button type="button" class="btn btn--primary">Export JSON</button>
+        <button type="button" class="btn btn--secondary" data-dialog-close>Cancel</button>
+      </div>
+    </div>
+  </dialog>
+
+  <div id="toast-root" class="toast-root" aria-live="polite"></div>
+
+  <script src="js/motion.js"></script>
+  <script>
+    (function () {
+      AdelTheme.init({ storageKey: 'app_theme' });
+      AdelMotion.initPressFeedback();
+      AdelMotion.initScrollEdgeHeader('.topbar');
+      AdelMotion.initShortcuts();
+
+      var dialog = document.getElementById('app-dialog');
+      AdelMotion.wireDialog(dialog);
+
+      ['open-utility-dialog', 'open-utility-dialog-mobile'].forEach(function (id) {
+        var btn = document.getElementById(id);
+        if (btn) btn.addEventListener('click', function () { dialog.showModal(); });
+      });
+
+      var tabBar = document.getElementById('mobile-tab-bar');
+      var tabIndicator = document.getElementById('tab-bar-indicator');
+      AdelMotion.syncSegmented(document, { instant: true });
+      AdelMotion.updateTabIndicator(tabBar, tabIndicator, false);
+
+      window.addEventListener('resize', function () {
+        AdelMotion.syncSegmented(document, { instant: true });
+        AdelMotion.updateTabIndicator(tabBar, tabIndicator, false);
+      });
+    })();
+  </script>
+</body>
+</html>

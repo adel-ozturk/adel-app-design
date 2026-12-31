@@ -1,288 +1,166 @@
 /* ==========================================================================
    Adel App Design System · Design Tokens (Apple HIG & Liquid Glass)
-   Two-Layer Discipline:
+   Single-source Light/Dark tokens via CSS light-dark() + color-scheme.
+
+   Two-Layer Material Discipline:
    - Functional layer (Liquid Glass): Sidebar, Sticky Topbar, Floating Tab Bar
    - Content layer (Opaque surfaces): Grouped canvas, solid cards & wells
    ========================================================================== */
 
-/* ---------- 1. Light Theme (Default) ---------- */
 :root {
   color-scheme: light dark;
+  accent-color: var(--accent);
 
-  /* Apple HIG Backgrounds */
-  --bg: #ffffff;
-  --bg-2: #f2f2f7;
-  --bg-grouped: #f2f2f7;
-  --bg-cell: #ffffff;
-  --bg-elevated: #f2f2f7;
+  /* Surfaces (Content Layer — Opaque) */
+  --bg-grouped: light-dark(#f2f2f7, #000000);
+  --bg-cell: light-dark(#ffffff, #1c1c1e);
+  --bg-2: light-dark(#f2f2f7, #2c2c2e);
+  --bg-elevated: light-dark(#f2f2f7, #1c1c1e);
+  --surface-hover: light-dark(rgba(120, 120, 128, 0.08), rgba(255, 255, 255, 0.06));
 
-  /* Apple HIG Text & Separators (WCAG >= 4.5:1) */
-  --label: #000000;
-  --label-2: rgba(60, 60, 67, 0.73);
-  --label-3: rgba(60, 60, 67, 0.30);
-  --label-4: rgba(60, 60, 67, 0.18);
-  --placeholder: rgba(60, 60, 67, 0.76);
-  --separator: rgba(60, 60, 67, 0.24);
-  --separator-strong: rgba(60, 60, 67, 0.36);
+  /* Labels & Separators (WCAG AA >= 4.5:1 for primary & secondary text) */
+  --label: light-dark(#000000, #ffffff);
+  --label-2: light-dark(rgba(60, 60, 67, 0.78), rgba(235, 235, 245, 0.74));
+  --label-3: light-dark(rgba(60, 60, 67, 0.34), rgba(235, 235, 245, 0.34));
+  --placeholder: light-dark(rgba(60, 60, 67, 0.76), rgba(235, 235, 245, 0.66));
+  --separator: light-dark(rgba(60, 60, 67, 0.22), rgba(84, 84, 88, 0.58));
+  --separator-strong: light-dark(rgba(60, 60, 67, 0.36), rgba(120, 120, 128, 0.52));
+  --border-width: 1px;
 
   /* Fills & Controls */
-  --fill: rgba(120, 120, 128, 0.20);
-  --fill-2: rgba(120, 120, 128, 0.12);
-  --segment-track: rgba(118, 118, 128, 0.12);
-  --segment-selected: #ffffff;
-  --switch-off: #e9e9eb;
+  --fill: light-dark(rgba(120, 120, 128, 0.20), rgba(120, 120, 128, 0.36));
+  --fill-2: light-dark(rgba(120, 120, 128, 0.12), rgba(120, 120, 128, 0.24));
+  --segment-track: light-dark(rgba(118, 118, 128, 0.12), rgba(118, 118, 128, 0.24));
+  --segment-selected: light-dark(#ffffff, #636366);
+  --switch-off: light-dark(#d1d1d6, #39393d);
 
-  /* System Accents (WCAG >= 4.5:1 text pairs) */
-  --accent: #007aff;
-  --accent-fill: #0071ec;
-  --accent-hover: #005ec4;
-  --accent-text: #0062ce;
-  --accent-soft: #e8f2ff;
-  --accent-border: rgba(0, 122, 255, 0.32);
+  /* System Accents (WCAG AA >= 4.5:1 text & fill pairs) */
+  --accent: light-dark(#007aff, #0a84ff);
+  --accent-fill: light-dark(#0071ec, #0974df);
+  --accent-hover: light-dark(#005ec4, #0761bd);
+  --accent-text: light-dark(#0062ce, #56abff);
+  --accent-soft: light-dark(#e8f2ff, rgba(10, 132, 255, 0.18));
+  --accent-border: light-dark(rgba(0, 122, 255, 0.32), rgba(63, 158, 255, 0.40));
   --accent-ink: #ffffff;
 
-  --red: #ff3b30;
-  --red-fill: #de332a;
-  --green: #34c759;
-  --orange: #ff9500;
+  /* Semantic Status (WCAG AA >= 4.5:1 text pairs) */
+  --ok: light-dark(#34c759, #30d158);
+  --ok-bg: light-dark(#eaf8ee, rgba(48, 209, 88, 0.16));
+  --ok-text: light-dark(#126129, #5ee37d);
+  --ok-border: light-dark(rgba(52, 199, 89, 0.36), rgba(48, 209, 88, 0.38));
+
+  --warn: light-dark(#ff9500, #ff9f0a);
+  --warn-bg: light-dark(#fff5e5, rgba(255, 159, 10, 0.16));
+  --warn-text: light-dark(#8a4300, #ffbe4d);
+  --warn-border: light-dark(rgba(255, 149, 0, 0.36), rgba(255, 159, 10, 0.38));
+
+  --bad: light-dark(#ff3b30, #ff453a);
+  --bad-fill: light-dark(#de332a, #d83b31);
+  --bad-bg: light-dark(#feeceb, rgba(255, 69, 58, 0.18));
+  --bad-text: light-dark(#b42318, #ff8a82);
+  --bad-border: light-dark(rgba(255, 59, 48, 0.34), rgba(255, 69, 58, 0.40));
+
   --gray: #8e8e93;
 
-  /* Status Callouts (WCAG >= 4.5:1) */
-  --ok-bg: #eaf8ee;
-  --ok-text: #126129;
-  --ok-border: rgba(52, 199, 89, 0.36);
-  --warn-bg: #fff5e5;
-  --warn-text: #8a4300;
-  --warn-border: rgba(255, 149, 0, 0.36);
-  --bad-bg: #feeceb;
-  --bad-text: #b42318;
-  --bad-border: rgba(255, 59, 48, 0.34);
+  /* Liquid Glass (Functional Navigation Chrome ONLY) */
+  --glass-bg: light-dark(rgba(255, 255, 255, 0.72), rgba(28, 28, 30, 0.74));
+  --glass-border: light-dark(rgba(255, 255, 255, 0.65), rgba(255, 255, 255, 0.12));
+  --glass-highlight: light-dark(rgba(255, 255, 255, 0.80), rgba(255, 255, 255, 0.14));
+  --glass-blur: blur(24px) saturate(180%);
+  --glass-blur-topbar: blur(20px) saturate(180%);
+  --card-highlight: light-dark(rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0.07));
+  --tab-active-bg: light-dark(rgba(0, 122, 255, 0.11), rgba(10, 132, 255, 0.16));
 
-  /* Liquid Glass (Functional Layer ONLY) */
-  --glass-bg: rgba(255, 255, 255, 0.72);
-  --glass-border: rgba(255, 255, 255, 0.65);
-  --glass-highlight: rgba(255, 255, 255, 0.80);
-  --card-highlight: rgba(255, 255, 255, 0.85);
-  --tab-active-bg: rgba(0, 122, 255, 0.11);
-
-  /* Semantic Aliases */
-  --surface: var(--bg-cell);
-  --surface-2: var(--bg-2);
-  --surface-hover: rgba(120, 120, 128, 0.08);
-  --canvas-bg: var(--bg-cell);
-  --border: var(--separator);
-  --border-strong: var(--separator-strong);
-  --text: var(--label);
-  --text-secondary: var(--label-2);
-  --text-muted: var(--label-2);
-  --ok: #1e8e3e;
-  --ok-soft: var(--ok-bg);
-  --warn: #c96800;
-  --warn-soft: var(--warn-bg);
-  --danger: var(--red);
-  --danger-soft: var(--bad-bg);
-  --danger-border: var(--bad-border);
-  --danger-text: var(--bad-text);
-  --info: var(--accent);
-  --info-soft: var(--accent-soft);
-  --info-border: var(--accent-border);
-  --info-text: var(--accent-text);
-
-  /* Dark Code Surface */
-  --code-bg: #16181d;
-  --code-surface: #1f222a;
-  --code-border: #2e333e;
+  /* Dark Code Surface (Always dark-toned for syntax legibility) */
+  --code-bg: light-dark(#16181d, #111216);
+  --code-surface: light-dark(#1f222a, #191b22);
+  --code-border: light-dark(#2e333e, #2c2f3a);
   --code-text: #f2f4f8;
-  --code-muted: #9aa3b2;
-  --code-active-bg: rgba(10, 132, 255, 0.24);
+  --code-muted: light-dark(#9aa3b2, #98a2b3);
+  --code-active-bg: light-dark(rgba(10, 132, 255, 0.24), rgba(10, 132, 255, 0.26));
   --code-active-ln: #66b2ff;
 
-  /* Elevation, Geometry, System Typography & Motion */
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
-  --shadow-md: 0 12px 32px rgba(0, 0, 0, 0.14), 0 2px 6px rgba(0, 0, 0, 0.06);
-  --shadow-glass: inset 0 1px 0 var(--glass-highlight), 0 1px 3px rgba(0, 0, 0, 0.07);
-  --shadow-tabbar: inset 0 1px 0 var(--glass-highlight), 0 8px 28px rgba(0, 0, 0, 0.14);
+  /* Elevation & Depth */
+  --shadow-sm: 0 1px 2px light-dark(rgba(0, 0, 0, 0.05), rgba(0, 0, 0, 0.32));
+  --shadow-md:
+    0 12px 32px light-dark(rgba(0, 0, 0, 0.14), rgba(0, 0, 0, 0.52)),
+    0 2px 6px light-dark(rgba(0, 0, 0, 0.06), rgba(0, 0, 0, 0.32));
+  --shadow-glass:
+    inset 0 1px 0 var(--glass-highlight),
+    0 1px 3px light-dark(rgba(0, 0, 0, 0.07), rgba(0, 0, 0, 0.28));
+  --shadow-tabbar:
+    inset 0 1px 0 var(--glass-highlight),
+    0 8px 28px light-dark(rgba(0, 0, 0, 0.14), rgba(0, 0, 0, 0.48));
 
+  /* Layout, Spacing & Geometry */
   --rail-width: 260px;
   --topbar-height: 52px;
   --tabbar-height: 64px;
+
+  --space-xs: 6px;
+  --space-sm: 10px;
+  --space-md: 16px;
+  --space-lg: 20px;
+  --space-xl: 28px;
+
   --radius-xs: 6px;
   --radius-sm: 10px;
   --radius-md: 14px;
   --radius-lg: 22px;
   --radius-pill: 999px;
 
+  /* Typography */
   --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 
+  /* Motion Curves & Durations */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
   --dur-fast: 140ms;
   --dur-med: 240ms;
 }
 
-:root[data-theme="light"] {
+/* Explicit Theme Overrides (matches data-theme or <meta name="color-scheme">) */
+:root[data-theme="light"],
+:root:has(> head > meta[name="color-scheme"][content="light"]) {
   color-scheme: light;
 }
 
-/* ---------- 2. Automatic Dark Mode (OS Preference) ---------- */
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    color-scheme: dark;
-    --bg: #000000;
-    --bg-2: #2c2c2e;
-    --bg-grouped: #000000;
-    --bg-cell: #1c1c1e;
-    --bg-elevated: #1c1c1e;
-    --label: #ffffff;
-    --label-2: rgba(235, 235, 245, 0.68);
-    --label-3: rgba(235, 235, 245, 0.30);
-    --label-4: rgba(235, 235, 245, 0.16);
-    --placeholder: rgba(235, 235, 245, 0.64);
-    --separator: rgba(84, 84, 88, 0.60);
-    --separator-strong: rgba(120, 120, 128, 0.52);
-    --fill: rgba(120, 120, 128, 0.36);
-    --fill-2: rgba(120, 120, 128, 0.24);
-    --segment-track: rgba(118, 118, 128, 0.24);
-    --segment-selected: #636366;
-    --switch-off: #39393d;
-    --accent: #0a84ff;
-    --accent-fill: #0974df;
-    --accent-hover: #248fff;
-    --accent-text: #56abff;
-    --accent-soft: rgba(10, 132, 255, 0.18);
-    --accent-border: rgba(63, 158, 255, 0.40);
-    --accent-ink: #ffffff;
-    --red: #ff453a;
-    --red-fill: #d83b31;
-    --green: #30d158;
-    --orange: #ff9f0a;
-    --ok: #30d158;
-    --warn: #ff9f0a;
-    --ok-bg: rgba(48, 209, 88, 0.16);
-    --ok-text: #5ee37d;
-    --ok-border: rgba(48, 209, 88, 0.38);
-    --warn-bg: rgba(255, 159, 10, 0.16);
-    --warn-text: #ffbe4d;
-    --warn-border: rgba(255, 159, 10, 0.38);
-    --bad-bg: rgba(255, 69, 58, 0.18);
-    --bad-text: #ff8a82;
-    --bad-border: rgba(255, 69, 58, 0.40);
-    --glass-bg: rgba(28, 28, 30, 0.72);
-    --glass-border: rgba(255, 255, 255, 0.12);
-    --glass-highlight: rgba(255, 255, 255, 0.14);
-    --surface-hover: rgba(255, 255, 255, 0.06);
-    --canvas-bg: var(--bg-cell);
-    --card-highlight: rgba(255, 255, 255, 0.07);
-    --tab-active-bg: rgba(10, 132, 255, 0.16);
-    --code-bg: #111216;
-    --code-surface: #191b22;
-    --code-border: #2c2f3a;
-    --code-text: #f2f4f8;
-    --code-muted: #98a2b3;
-    --code-active-bg: rgba(10, 132, 255, 0.26);
-    --code-active-ln: #66b2ff;
-    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.32);
-    --shadow-md: 0 16px 40px rgba(0, 0, 0, 0.52), 0 2px 8px rgba(0, 0, 0, 0.32);
-    --shadow-glass: inset 0 1px 0 var(--glass-highlight), 0 1px 3px rgba(0, 0, 0, 0.28);
-    --shadow-tabbar: inset 0 1px 0 var(--glass-highlight), 0 10px 32px rgba(0, 0, 0, 0.48);
+:root[data-theme="dark"],
+:root:has(> head > meta[name="color-scheme"][content="dark"]) {
+  color-scheme: dark;
+}
+
+/* True 0.5px hairlines only on HiDPI / Retina displays (avoids subpixel vanish on 1x Windows) */
+@media (min-resolution: 2dppx) {
+  :root {
+    --border-width: 0.5px;
   }
 }
 
-/* ---------- 3. Explicit Dark Mode Override ---------- */
-:root[data-theme="dark"] {
-  color-scheme: dark;
-  --bg: #000000;
-  --bg-2: #2c2c2e;
-  --bg-grouped: #000000;
-  --bg-cell: #1c1c1e;
-  --bg-elevated: #1c1c1e;
-  --label: #ffffff;
-  --label-2: rgba(235, 235, 245, 0.68);
-  --label-3: rgba(235, 235, 245, 0.30);
-  --label-4: rgba(235, 235, 245, 0.16);
-  --placeholder: rgba(235, 235, 245, 0.64);
-  --separator: rgba(84, 84, 88, 0.60);
-  --separator-strong: rgba(120, 120, 128, 0.52);
-  --fill: rgba(120, 120, 128, 0.36);
-  --fill-2: rgba(120, 120, 128, 0.24);
-  --segment-track: rgba(118, 118, 128, 0.24);
-  --segment-selected: #636366;
-  --switch-off: #39393d;
-  --accent: #0a84ff;
-  --accent-fill: #0974df;
-  --accent-hover: #248fff;
-  --accent-text: #56abff;
-  --accent-soft: rgba(10, 132, 255, 0.18);
-  --accent-border: rgba(63, 158, 255, 0.40);
-  --accent-ink: #ffffff;
-  --red: #ff453a;
-  --red-fill: #d83b31;
-  --green: #30d158;
-  --orange: #ff9f0a;
-  --ok: #30d158;
-  --warn: #ff9f0a;
-  --ok-bg: rgba(48, 209, 88, 0.16);
-  --ok-text: #5ee37d;
-  --ok-border: rgba(48, 209, 88, 0.38);
-  --warn-bg: rgba(255, 159, 10, 0.16);
-  --warn-text: #ffbe4d;
-  --warn-border: rgba(255, 159, 10, 0.38);
-  --bad-bg: rgba(255, 69, 58, 0.18);
-  --bad-text: #ff8a82;
-  --bad-border: rgba(255, 69, 58, 0.40);
-  --glass-bg: rgba(28, 28, 30, 0.72);
-  --glass-border: rgba(255, 255, 255, 0.12);
-  --glass-highlight: rgba(255, 255, 255, 0.14);
-  --surface-hover: rgba(255, 255, 255, 0.06);
-  --canvas-bg: var(--bg-cell);
-  --card-highlight: rgba(255, 255, 255, 0.07);
-  --tab-active-bg: rgba(10, 132, 255, 0.16);
-  --code-bg: #111216;
-  --code-surface: #191b22;
-  --code-border: #2c2f3a;
-  --code-text: #f2f4f8;
-  --code-muted: #98a2b3;
-  --code-active-bg: rgba(10, 132, 255, 0.26);
-  --code-active-ln: #66b2ff;
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.32);
-  --shadow-md: 0 16px 40px rgba(0, 0, 0, 0.52), 0 2px 8px rgba(0, 0, 0, 0.32);
-  --shadow-glass: inset 0 1px 0 var(--glass-highlight), 0 1px 3px rgba(0, 0, 0, 0.28);
-  --shadow-tabbar: inset 0 1px 0 var(--glass-highlight), 0 10px 32px rgba(0, 0, 0, 0.48);
+/* ---------- System Accessibility & Capability Overrides ---------- */
+/* Override tokens directly so shell.css cascade order can never defeat them */
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --glass-bg: var(--bg-elevated);
+    --glass-blur: none;
+    --glass-blur-topbar: none;
+  }
 }
 
-/* ---------- 4. System Accessibility Token Overrides ---------- */
-@media (prefers-reduced-transparency: reduce) {
-  .glass,
-  .rail,
-  .topbar.is-scrolled,
-  .tab-bar {
-    background: var(--bg-elevated);
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root {
+    --glass-bg: var(--bg-elevated);
+    --glass-blur: none;
+    --glass-blur-topbar: none;
   }
 }
 
 @media (prefers-contrast: more) {
-  :root:not([data-theme="dark"]) {
-    --label-2: rgba(60, 60, 67, 0.82);
-    --label-3: rgba(60, 60, 67, 0.70);
-    --separator: rgba(60, 60, 67, 0.70);
-    --separator-strong: rgba(60, 60, 67, 0.82);
-  }
-  :root[data-theme="dark"] {
-    --label-2: rgba(235, 235, 245, 0.82);
-    --label-3: rgba(235, 235, 245, 0.70);
-    --separator: rgba(235, 235, 245, 0.50);
-    --separator-strong: rgba(235, 235, 245, 0.68);
-  }
-}
-
-@media (prefers-contrast: more) and (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --label-2: rgba(235, 235, 245, 0.82);
-    --label-3: rgba(235, 235, 245, 0.70);
-    --separator: rgba(235, 235, 245, 0.50);
-    --separator-strong: rgba(235, 235, 245, 0.68);
+  :root {
+    --label-2: light-dark(rgba(60, 60, 67, 0.86), rgba(235, 235, 245, 0.86));
+    --label-3: light-dark(rgba(60, 60, 67, 0.70), rgba(235, 235, 245, 0.70));
+    --separator: light-dark(rgba(60, 60, 67, 0.70), rgba(235, 235, 245, 0.50));
+    --separator-strong: light-dark(rgba(60, 60, 67, 0.84), rgba(235, 235, 245, 0.70));
   }
 }
