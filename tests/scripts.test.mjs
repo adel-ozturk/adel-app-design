@@ -15,7 +15,7 @@ test('check-contrast.mjs accepts a custom tokens.css file path', () => {
     [path.join(rootDir, 'scripts/check-contrast.mjs'), path.join(rootDir, 'resources/tokens.css')],
     { encoding: 'utf8' }
   );
-  assert.match(out, /All 74 contrast checks PASSED/);
+  assert.match(out, /All 78 contrast checks PASSED/);
 });
 
 test('create-app.mjs scaffolds multi, single, and react modes cleanly', () => {

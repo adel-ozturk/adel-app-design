@@ -416,7 +416,7 @@ pre code { padding: 0; background: transparent; color: inherit; font-size: inher
 
 .search-input, .text-input, .select-input, .textarea {
   width: 100%; min-height: 44px; padding: 9px 14px; border-radius: var(--radius-md);
-  border: var(--border-width) solid var(--separator); background: var(--fill-2); color: var(--label); font-size: 0.9375rem;
+  border: var(--border-width) solid var(--input-border); background: var(--bg-cell); color: var(--label); font-size: 0.9375rem;
 }
 .search-wrap .search-input { padding-left: 38px; padding-right: 38px; }
 .search-input::placeholder, .text-input::placeholder, .textarea::placeholder { color: var(--placeholder); opacity: 1; }

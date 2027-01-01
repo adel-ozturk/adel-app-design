@@ -133,7 +133,7 @@ const checks = [
   { label: 'Neutral badge on cell', fg: ['--label-2'], bg: ['--bg-cell', '--fill-2'], min: 4.5 },
   { label: 'Neutral badge in well (bg-2)', fg: ['--label-2'], bg: ['--bg-2', '--fill-2'], min: 4.5 },
   { label: 'Neutral badge on grouped canvas', fg: ['--label-2'], bg: ['--bg-grouped', '--fill-2'], min: 4.5 },
-  { label: 'Placeholder in input on cell', fg: ['--placeholder'], bg: ['--bg-cell', '--fill-2'], min: 4.5 },
+  { label: 'Placeholder in input on cell', fg: ['--placeholder'], bg: ['--bg-cell'], min: 4.5 },
 
   // Interactive & Button Variants (including hover & nested contexts)
   { label: 'Primary button fill vs white ink', fg: ['--accent-ink'], bg: ['--accent-fill'], min: 4.5 },
@@ -170,6 +170,8 @@ const checks = [
   { label: 'Switch Off thumb vs track', fg: ['#ffffff'], bg: ['--switch-off'], min: 3.0 },
   { label: 'Checkbox/radio border vs cell', fg: ['--control-border'], bg: ['--bg-cell'], min: 3.0 },
   { label: 'Checkbox/radio border vs well', fg: ['--control-border'], bg: ['--bg-2'], min: 3.0 },
+  { label: 'Input border vs cell', fg: ['--input-border'], bg: ['--bg-cell'], min: 3.0 },
+  { label: 'Input border vs well', fg: ['--input-border'], bg: ['--bg-2'], min: 3.0 },
 ];
 
 console.log(`Checking contrast for: ${tokensPath}`);
