@@ -8,6 +8,7 @@
   <title>App Title</title>
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
 
   <!-- Inlined from resources/theme-init.js (unified STORAGE_KEY = 'adel_app_theme') -->
   <script>
@@ -222,14 +223,8 @@
               <div class="sheet-header">
                 <div>
                   <h2>Settings</h2>
-                  <p class="sheet-subtitle">Preferences and local storage controls.</p>
+                  <p class="sheet-subtitle">Replace this view with your app's preferences.</p>
                 </div>
-              </div>
-              <div class="well">
-                <label class="switch-row">
-                  <span>Enable offline cache</span>
-                  <input type="checkbox" role="switch" class="switch" checked />
-                </label>
               </div>
             </section>
           </div>
@@ -295,6 +290,10 @@
       <p class="field-hint">Export or import local app state as JSON.</p>
       <div class="action-bar">
         <button type="button" class="btn btn--primary" id="export-btn">Export JSON</button>
+        <label class="btn btn--secondary">
+          Import JSON
+          <input type="file" accept="application/json,.json" class="sr-only" id="import-input" />
+        </label>
         <button type="button" class="btn btn--secondary" data-dialog-close>Cancel</button>
       </div>
     </div>
@@ -303,6 +302,7 @@
   <div id="toast-root" class="toast-root" aria-live="polite"></div>
 
   <script src="motion.js"></script>
+  <script src="backup.js"></script>
   <script>
     (function () {
       AdelTheme.init({ storageKey: 'adel_app_theme' });
@@ -338,20 +338,28 @@
         if (btn) btn.addEventListener('click', function () { if (!dialog.open) dialog.showModal(); });
       });
 
-      var exportBtn = document.getElementById('export-btn');
-      if (exportBtn) {
-        exportBtn.addEventListener('click', function () {
-          AdelMotion.toast('Export ready.', 'ok');
-        });
-      }
+      var backup = AdelBackup.create({ stateKey: 'adel_app_state', schema: 1 });
+      document.getElementById('export-btn').addEventListener('click', function () {
+        backup.exportBackup();
+        AdelMotion.toast('Backup file created.', 'ok');
+      });
+      document.getElementById('import-input').addEventListener('change', function (e) {
+        var input = e.target;
+        if (!input.files[0]) return;
+        backup.importBackup(input.files[0]).then(
+          function () { location.reload(); },
+          function (err) { AdelMotion.toast(err.message, 'danger'); }
+        );
+        input.value = '';
+      });
 
-      /* Register Service Worker when served over http(s)
+      /* sw:start (enabled by create-app.mjs --mode multi)
       if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
         window.addEventListener('load', function () {
           navigator.serviceWorker.register('./sw.js');
         });
       }
-      */
+      sw:end */
     })();
   </script>
 </body>
