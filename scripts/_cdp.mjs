@@ -111,6 +111,7 @@ export async function withHeadlessPage({ serveRoot, defaultIndex = 'index.html',
     const pending = new Map();
     const consoleErrors = [];
     const failedUrls = [];
+    const loadFailures = [];
 
     ws.onmessage = (evt) => {
       const msg = JSON.parse(evt.data);
@@ -120,11 +121,14 @@ export async function withHeadlessPage({ serveRoot, defaultIndex = 'index.html',
         if (msg.error) reject(new Error(msg.error.message));
         else resolve(msg.result);
       } else if (msg.method === 'Runtime.exceptionThrown') {
-        consoleErrors.push(msg.params.exceptionDetails?.text || 'Uncaught exception');
+        const d = msg.params.exceptionDetails;
+        consoleErrors.push((d?.exception?.description || d?.text || 'Uncaught exception').split('\n')[0]);
       } else if (msg.method === 'Console.messageAdded' && msg.params.message?.level === 'error') {
         consoleErrors.push(msg.params.message.text);
       } else if (msg.method === 'Network.responseReceived' && msg.params.response?.status >= 400) {
         failedUrls.push(`${msg.params.response.status} ${msg.params.response.url}`);
+      } else if (msg.method === 'Network.loadingFailed' && !msg.params.canceled) {
+        loadFailures.push(`${msg.params.type}: ${msg.params.errorText}`);
       }
     };
 
@@ -146,7 +150,9 @@ export async function withHeadlessPage({ serveRoot, defaultIndex = 'index.html',
     await send('Console.enable');
     await send('Network.enable');
 
-    return await fn({ baseUrl, send, evalJs, consoleErrors, failedUrls });
+    // Real offline test: the service worker has its own network, so stop the server instead of emulating.
+    const stopServer = () => new Promise((r) => { server.close(r); server.closeAllConnections(); });
+    return await fn({ baseUrl, send, evalJs, consoleErrors, failedUrls, loadFailures, stopServer });
   } finally {
     if (ws) ws.close();
     proc.kill();

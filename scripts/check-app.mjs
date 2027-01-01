@@ -62,9 +62,17 @@ async function main() {
   }
 
   const failures = [];
+  const hasServiceWorker = !isFile && fs.existsSync(path.join(resolvedTarget, 'sw.js'));
+  if (hasServiceWorker) {
+    try {
+      execFileSync(process.execPath, [path.join(__dirname, 'sync-precache.mjs'), resolvedTarget, '--check'], { stdio: 'pipe' });
+    } catch (err) {
+      failures.push(`[offline] ${String(err.stderr).trim()}`);
+    }
+  }
   await withHeadlessPage({
     serveRoot,
-    fn: async ({ baseUrl, send, evalJs, consoleErrors, failedUrls }) => {
+    fn: async ({ baseUrl, send, evalJs, consoleErrors, failedUrls, loadFailures, stopServer }) => {
       const url = `${baseUrl}${entryUrlPath}`;
       if (shotDir) fs.mkdirSync(shotDir, { recursive: true });
 
@@ -95,7 +103,7 @@ async function main() {
         }
         await new Promise((r) => setTimeout(r, 150));
 
-        const report = await evalJs(`(() => {
+        const inspect = () => evalJs(`(() => {
           const overflow = document.documentElement.scrollWidth > document.documentElement.clientWidth;
           const theme = document.documentElement.getAttribute('data-theme');
           const tabBar = document.querySelector('.tab-bar');
@@ -135,21 +143,56 @@ async function main() {
             }
             if (h < 43 || w < 43) smallTargets.push((el.textContent.trim().slice(0,20) || el.className) + ' ' + Math.round(w) + 'x' + Math.round(h));
           });
-          return { overflow, scrollW: document.documentElement.scrollWidth, clientW: document.documentElement.clientWidth, theme, tabIndicatorOk, smallInputs, unfocusedTables, smallTargets };
+          const blank = document.body.innerText.trim().length === 0;
+          const tabCount = document.querySelectorAll('.tab-bar .tab-item').length;
+          return { blank, tabCount, overflow, scrollW: document.documentElement.scrollWidth, clientW: document.documentElement.clientWidth, theme, tabIndicatorOk, smallInputs, unfocusedTables, smallTargets };
         })()`);
 
-        if (report.overflow) failures.push(`[${m.label}] horizontal overflow (${report.scrollW} > ${report.clientW})`);
-        if (report.theme !== m.scheme) failures.push(`[${m.label}] expected data-theme="${m.scheme}", got "${report.theme}"`);
-        if (!report.tabIndicatorOk) failures.push(`[${m.label}] .tab-bar-indicator not visible/ready on mobile`);
-        if (report.smallInputs.length) failures.push(`[${m.label}] inputs < 16px: ${report.smallInputs.join(', ')}`);
-        if (report.unfocusedTables.length) failures.push(`[${m.label}] ${report.unfocusedTables.join(', ')}`);
-        if (report.smallTargets.length) failures.push(`[${m.label}] targets < 44px: ${report.smallTargets.join(', ')}`);
-
-        if (shotDir) {
-          const shot = await send('Page.captureScreenshot', { format: 'png' });
-          fs.writeFileSync(path.join(shotDir, `${m.label}.png`), Buffer.from(shot.data, 'base64'));
+        // Hidden views have no size, so every view must be opened and checked on its own.
+        const views = await evalJs(`[...new Set([...document.querySelectorAll('[data-nav]')].map((b) => b.getAttribute('data-nav')))]`);
+        let report;
+        for (const view of views.length ? views : [null]) {
+          if (view !== null) {
+            await evalJs(`document.querySelector('[data-nav=' + JSON.stringify(${JSON.stringify(view)}) + ']').click()`);
+            await new Promise((r) => setTimeout(r, 300));
+          }
+          const where = view === null ? m.label : `${m.label} / ${view}`;
+          report = await inspect();
+          if (report.blank) failures.push(`[${where}] page is blank`);
+          if (report.tabCount > 5) failures.push(`[${where}] tab bar has ${report.tabCount} items (max 5)`);
+          if (report.overflow) failures.push(`[${where}] horizontal overflow (${report.scrollW} > ${report.clientW})`);
+          if (report.theme !== m.scheme) failures.push(`[${where}] expected data-theme="${m.scheme}", got "${report.theme}"`);
+          if (!report.tabIndicatorOk) failures.push(`[${where}] .tab-bar-indicator not visible/ready on mobile`);
+          if (report.smallInputs.length) failures.push(`[${where}] inputs < 16px: ${report.smallInputs.join(', ')}`);
+          if (report.unfocusedTables.length) failures.push(`[${where}] ${report.unfocusedTables.join(', ')}`);
+          if (report.smallTargets.length) failures.push(`[${where}] targets < 44px: ${report.smallTargets.join(', ')}`);
+          if (shotDir) {
+            const shot = await send('Page.captureScreenshot', { format: 'png' });
+            const name = view === null ? m.label : `${m.label}-${view.replace(/[^a-z0-9_-]/gi, '_')}`;
+            fs.writeFileSync(path.join(shotDir, `${name}.png`), Buffer.from(shot.data, 'base64'));
+          }
         }
         console.log(`  Checked ${m.label} (${m.width}x${m.height}, theme=${report.theme})`);
+      }
+
+      if (hasServiceWorker) {
+        await send('Page.navigate', { url });
+        await new Promise((r) => setTimeout(r, 400));
+        const active = await evalJs(`Promise.race([navigator.serviceWorker.ready.then(() => true), new Promise((r) => setTimeout(() => r(false), 6000))])`);
+        if (!active) {
+          failures.push('[offline] service worker did not activate');
+        } else {
+          const before = consoleErrors.length;
+          await stopServer();
+          loadFailures.length = 0;
+          await send('Page.navigate', { url });
+          await new Promise((r) => setTimeout(r, 1500));
+          const shell = await evalJs(`Boolean(document.querySelector('.app-shell'))`).catch(() => false);
+          if (!shell) failures.push('[offline] app does not open without a connection');
+          if (loadFailures.length) failures.push(`[offline] files missing from the cache: ${loadFailures.join(', ')}`);
+          consoleErrors.length = before;
+          console.log('  Checked offline start');
+        }
       }
 
       if (consoleErrors.length) failures.push(`Console/page errors: ${consoleErrors.join(' | ')}`);
