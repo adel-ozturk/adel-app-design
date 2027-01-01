@@ -3,6 +3,37 @@
 All notable changes to `adel-app-design` are documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [1.4.0] - 2027-01-02
+
+### Fixed
+1. **Overwrite protection (`scripts/create-app.mjs`):** builds in a temp staging folder and aborts without writing if any target file already exists. Added `--skip-existing` and `--force`.
+2. **React crash on phones with `> 5` sections & runnable starter (`resources/react/`):** memoized `mobileTabs` and `overflowItems` in `AppShell.jsx`, moved React code out of `references/react.md` into `resources/react/`, and added `package.json`, `vite.config.js`, `index.html`, `src/main.jsx`, and `src/App.jsx`, plus `item.icon` and `storageKey`.
+3. **Cache isolation (`resources/sw-template.js`, `scripts/create-app.mjs`):** switched `CACHE_PREFIX` from `<slug>-` to `<slug>::` so sibling apps whose names share a prefix (e.g. "Habit" and "Habit Tracker") never wipe each other's caches. Added one-time `LEGACY_CACHE` cleanup for the app's own pre-1.4 cache.
+4. **Unicode/non-Latin slugs (`scripts/create-app.mjs`):** transliterates umlauts/accents (`ä`→`ae`, `ö`→`oe`, `ü`→`ue`, `ß`→`ss`, etc.) and fails cleanly with `--slug` guidance instead of falling back to a shared slug.
+5. **Reliable offline precaching & updates (`scripts/sync-precache.mjs`, `resources/sw-template.js`):** added `sync-precache.mjs` (and `--check`), `cache: 'reload'` during install so updates never mix old and new files, and network-first navigation with a 3-second timeout.
+6. **View scroll positions (`resources/motion.js`):** resets scroll to `0` on new views and restores the prior scroll position on browser Back/Forward.
+7. **Clean page titles (`resources/motion.js`):** `initNav()` reads `.rail-item-label`, `.tab-label`, `[data-nav-label]`, or `data-nav-title` so badge counts never appear in `#topbar-title`.
+8. **Overflow "More" tab (`resources/motion.js`):** added `data-nav-more` support so overflow views highlight **More** and close the sheet on navigation.
+9. **Skip link on `file://` (`resources/motion.js`):** ignores non-view anchor hashes such as `#main-canvas` in `onPopState()`.
+10. **In-dialog toast placement (`resources/motion.js`, `resources/shell.css`):** `.toast-root--in-dialog` sits in normal flex flow directly beneath `.modal-header` so error toasts never cover dialog buttons.
+11. **Topmost dialog & focus pause (`resources/motion.js`):** mounts in-dialog toasts inside the focused/topmost `dialog[open]` and tracks hover/focus independently so focused toasts never auto-dismiss.
+12. **Menu auto-close & alignment (`resources/motion.js`):** clicking a menu item closes the popover (`data-menu-keep-open` opts out) and measures width/height with `offsetWidth`/`offsetHeight` so entrance scaling never shifts right-aligned menus.
+13. **Strict single-file bundler (`scripts/bundle-single-file.mjs`):** collects all missing assets/errors and fails loudly, handles CSS `url()`/icons/`<img>`, preserves `type="module"` scripts, moves `defer` scripts to end of `<body>`, and strips `/* sw:start ... sw:end */`.
+14. **Multi-view & real offline `check-app.mjs` (`scripts/check-app.mjs`, `scripts/_cdp.mjs`):** runs `sync-precache.mjs --check`, visits every `[data-nav]` view checking blank pages and `tabCount > 5`, and reloads after `stopServer()` to verify real offline startup.
+15. **Working backup, restore & delete (`resources/backup.js`, `resources/shell-template.html`):** replaced the no-op export toast with `AdelBackup.create({ stateKey, schema })`, strict JSON/app/schema/object validation, Import JSON button (with `:has(> input:focus-visible)` ring), and `deleteAll()`.
+
+### Added & Changed
+- Added keyboard-tested vanilla JS scripts to all 5 interactive patterns in `references/patterns.md` (quiz, flashcards, sortable table, delete-all, More tab) and `tests/patterns.test.mjs`.
+- Added `tests/regression-1.4.test.mjs` covering S1–S15.
+- Fixed accessibility labels/contrast/keyboard focus in `demo/index.html`, `references/components.md`, and `references/patterns.md`.
+- Updated `SKILL.md` (6-step workflow, safe restyling, sync/rebuild steps, language/no-browser guidance, handover), `references/react.md`, `references/API.md`, `references/pwa.md`, `references/components.md`, and `README.md`.
+- Renamed `expected` to `expectations` in `evals/evals.json`.
+
+### Upgrading from v1.3.0
+- **Cache prefix change:** existing apps should switch `CACHE_PREFIX` in `sw.js` from `<slug>-` to `<slug>::` and set `LEGACY_CACHE = '<slug>-v1'` for one release so each app removes only its own pre-1.4 cache without affecting sibling apps.
+- **Service worker template:** copy the updated `resources/sw-template.js` (keeping `/* precache:start */` … `/* precache:end */`) and run `node scripts/sync-precache.mjs <app-dir>` after adding or renaming assets.
+- **Overwrite protection:** `scripts/create-app.mjs` now aborts when target files exist. Pass `--skip-existing` to add only missing files to an existing project, or `--force` only when intentionally overwriting files.
+
 ## [1.3.0] - 2027-01-01
 
 ### Added
