@@ -1,0 +1,12 @@
+/* ==========================================================================
+   Project-Specific Styles (app.css)
+   Load AFTER tokens.css and shell.css (and optional-widgets.css if used).
+
+   Rules:
+   - Reference ONLY semantic tokens from tokens.css (no hard-coded hex pairs).
+   - Never apply .glass or backdrop-filter to content cards (.sheet, .well).
+   - Gate all :hover rules inside @media (hover: hover) and (pointer: fine).
+   - Keep interactive hit targets >= 44px.
+   ========================================================================== */
+
+/* Add your app-specific layout and component styles below. */

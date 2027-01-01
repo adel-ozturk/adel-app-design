@@ -1,8 +1,8 @@
 /* ==========================================================================
-   Adel App Design System · Fluid Motion, Dialogs, Toasts & Theme Runtime
+   Adel App Design System · Fluid Motion, Nav, Dialogs, Popovers & Theme Runtime
    Exposes window.AdelMotion and window.AdelTheme
    Vanilla HTML/CSS/JS runtime (for React/Vue/Svelte, import tokens.css &
-   shell.css only and avoid syncSegmented on framework-managed DOM).
+   shell.css only and use references/react.md instead of syncSegmented).
    ========================================================================== */
 (function (global) {
   'use strict';
@@ -14,9 +14,22 @@
   var themeTransitionTimer = null;
   var dialogCloseCleanups = new WeakMap();
   var wiredDialogs = new WeakSet();
+  var wiredPopovers = new WeakSet();
+  var dialogClosingGuard = new WeakMap();
+  var popoverTriggers = new WeakMap();
+  var popoverTriggerDelegated = false;
 
   function prefersReducedMotion() {
     return Boolean(global.matchMedia && global.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  }
+
+  function isVisible(el) {
+    if (!el) return false;
+    // Use getClientRects() because position:fixed elements (like .tab-bar) always report offsetParent === null.
+    if (typeof el.getClientRects === 'function') {
+      return el.getClientRects().length > 0;
+    }
+    return el.offsetParent !== null;
   }
 
   function createSvgIcon(shapes, className) {
@@ -127,7 +140,7 @@
     var reduce = prefersReducedMotion();
 
     containers.forEach(function (container) {
-      if (container.offsetParent === null) return;
+      if (!isVisible(container)) return;
       var segId = container.getAttribute('data-seg-id');
       if (!segId) return;
 
@@ -191,6 +204,80 @@
     });
   }
 
+  function initSegmented(root, onChange) {
+    var scope = root || document;
+
+    function activate(container, btn, forceAnimate) {
+      if (!container || !btn) return;
+      var role = container.getAttribute('role');
+      var buttons = container.querySelectorAll(':scope > button, :scope > .segmented-btn, :scope > .rail-mode-btn');
+      buttons.forEach(function (other) {
+        var active = other === btn;
+        other.classList.toggle('is-active', active);
+        if (role === 'tablist') {
+          other.setAttribute('aria-selected', String(active));
+          other.setAttribute('tabindex', active ? '0' : '-1');
+        } else {
+          other.setAttribute('aria-pressed', String(active));
+        }
+      });
+      syncSegmented(container, { forceAnimate: Boolean(forceAnimate) });
+      if (typeof onChange === 'function') {
+        var value = btn.getAttribute('data-value') || btn.getAttribute('data-filter') || btn.getAttribute('data-minutes') || btn.textContent.trim();
+        onChange({
+          segId: container.getAttribute('data-seg-id'),
+          value: value,
+          button: btn,
+          container: container
+        });
+      }
+    }
+
+    function onClick(e) {
+      var btn = e.target && e.target.closest ? e.target.closest('[data-seg-id] > button, [data-seg-id] > .segmented-btn, [data-seg-id] > .rail-mode-btn') : null;
+      if (!btn || btn.disabled) return;
+      var container = btn.parentElement || btn.closest('[data-seg-id]');
+      if (!container) return;
+      if (scope !== document && scope.contains && !scope.contains(container)) return;
+      lastInteractedSegId = container.getAttribute('data-seg-id');
+      lastInteractedAt = Date.now();
+      activate(container, btn, true);
+    }
+
+    function onKeyDown(e) {
+      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft' && e.key !== 'Home' && e.key !== 'End') return;
+      var btn = e.target && e.target.closest ? e.target.closest('[data-seg-id][role="tablist"] > [role="tab"]') : null;
+      if (!btn) return;
+      var container = btn.parentElement || btn.closest('[data-seg-id]');
+      if (!container) return;
+      if (scope !== document && scope.contains && !scope.contains(container)) return;
+      var tabs = Array.prototype.slice.call(container.querySelectorAll(':scope > [role="tab"]:not(:disabled)'));
+      if (tabs.length < 2) return;
+      var idx = tabs.indexOf(btn);
+      if (idx === -1) return;
+      var nextIdx = idx;
+      if (e.key === 'ArrowRight') nextIdx = (idx + 1) % tabs.length;
+      else if (e.key === 'ArrowLeft') nextIdx = (idx - 1 + tabs.length) % tabs.length;
+      else if (e.key === 'Home') nextIdx = 0;
+      else if (e.key === 'End') nextIdx = tabs.length - 1;
+      e.preventDefault();
+      var nextBtn = tabs[nextIdx];
+      lastInteractedSegId = container.getAttribute('data-seg-id');
+      lastInteractedAt = Date.now();
+      if (typeof nextBtn.focus === 'function') nextBtn.focus();
+      activate(container, nextBtn, true);
+    }
+
+    scope.addEventListener('click', onClick);
+    scope.addEventListener('keydown', onKeyDown);
+    syncSegmented(scope, { instant: true });
+
+    return function destroy() {
+      scope.removeEventListener('click', onClick);
+      scope.removeEventListener('keydown', onKeyDown);
+    };
+  }
+
   function initScrollEdgeHeader(topbarSelector) {
     var selector = topbarSelector || '.topbar';
     var scrolledState = null;
@@ -211,7 +298,7 @@
   }
 
   function updateTabIndicator(barEl, indicatorEl, animate) {
-    if (!barEl || !indicatorEl || barEl.offsetParent === null) return;
+    if (!barEl || !indicatorEl || !isVisible(barEl)) return;
     var active = barEl.querySelector('.tab-item.is-active, .tab-item[aria-current="page"]');
     if (!active) return;
 
@@ -241,6 +328,142 @@
     indicatorEl.classList.add('is-ready');
   }
 
+  function initNav(opts) {
+    var options = opts || {};
+    var topbarTitle = document.querySelector(options.topbarTitleSelector || '#topbar-title');
+    var tabBar = document.querySelector(options.tabBarSelector || '#mobile-tab-bar');
+    var tabIndicator = document.querySelector(options.indicatorSelector || '#tab-bar-indicator');
+    var syncUrl = options.syncUrl !== false;
+    var titles = options.titles || {};
+    var activeView = options.defaultView || '';
+
+    var viewPanels = Array.prototype.slice.call(document.querySelectorAll('.view[data-view]'));
+    var validViews = viewPanels.map(function (p) { return p.getAttribute('data-view'); });
+    if (!activeView && validViews.length > 0) activeView = validViews[0];
+
+    function readViewFromUrl() {
+      try {
+        var loc = global.location;
+        if (!loc) return null;
+        if (loc.protocol === 'file:') {
+          var h = (loc.hash || '').replace(/^#/, '');
+          return h && validViews.indexOf(h) !== -1 ? h : null;
+        }
+        if (typeof global.URLSearchParams === 'function') {
+          var params = new global.URLSearchParams(loc.search || '');
+          var v = params.get('view');
+          if (v && validViews.indexOf(v) !== -1) return v;
+        }
+      } catch (_e) {}
+      return null;
+    }
+
+    function writeViewToUrl(viewId, replace) {
+      if (!syncUrl || !global.location) return;
+      try {
+        if (global.location.protocol === 'file:') {
+          var nextHash = '#' + encodeURIComponent(viewId);
+          if (global.location.hash !== nextHash) {
+            if (replace && global.history && typeof global.history.replaceState === 'function') {
+              global.history.replaceState(null, '', nextHash);
+            } else {
+              global.location.hash = nextHash;
+            }
+          }
+          return;
+        }
+        if (global.history && typeof global.history.pushState === 'function' && typeof global.URL === 'function') {
+          var url = new global.URL(global.location.href);
+          url.searchParams.set('view', viewId);
+          var method = replace ? 'replaceState' : 'pushState';
+          global.history[method]({ adelView: viewId }, '', url.toString());
+        }
+      } catch (_e) {}
+    }
+
+    function navigate(viewId, navOpts) {
+      var o = navOpts || {};
+      if (!viewId) return;
+      var didChange = viewId !== activeView;
+      activeView = viewId;
+
+      if (topbarTitle) {
+        var title = titles[viewId];
+        if (!title) {
+          var matchingNav = document.querySelector('[data-nav="' + viewId + '"]');
+          title = matchingNav ? (matchingNav.getAttribute('data-nav-title') || matchingNav.textContent.trim()) : viewId;
+        }
+        topbarTitle.textContent = title;
+      }
+
+      document.querySelectorAll('[data-nav]').forEach(function (btn) {
+        var match = btn.getAttribute('data-nav') === viewId;
+        btn.classList.toggle('is-active', match);
+        if (match) btn.setAttribute('aria-current', 'page');
+        else btn.removeAttribute('aria-current');
+      });
+
+      document.querySelectorAll('.view[data-view]').forEach(function (panel) {
+        var match = panel.getAttribute('data-view') === viewId;
+        panel.hidden = !match;
+        panel.classList.toggle('is-active', match);
+      });
+
+      updateTabIndicator(tabBar, tabIndicator, Boolean(o.animate !== false && didChange));
+      syncSegmented(document, { instant: true });
+
+      if (o.updateUrl !== false && didChange) {
+        writeViewToUrl(viewId, Boolean(o.replace));
+      }
+
+      if (!didChange && o.scrollOnRetap !== false && typeof global.scrollTo === 'function') {
+        global.scrollTo({ top: 0, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+      }
+
+      if (typeof options.onNavigate === 'function') {
+        options.onNavigate(viewId, { didChange: didChange });
+      }
+    }
+
+    function onClick(e) {
+      var btn = e.target && e.target.closest ? e.target.closest('[data-nav]') : null;
+      if (!btn || btn.disabled) return;
+      var target = btn.getAttribute('data-nav');
+      if (target) navigate(target, { animate: true, updateUrl: true });
+    }
+
+    function onPopState() {
+      var fromUrl = readViewFromUrl() || options.defaultView || validViews[0];
+      if (fromUrl) navigate(fromUrl, { animate: true, updateUrl: false, scrollOnRetap: false });
+    }
+
+    function onResize() {
+      syncSegmented(document, { instant: true });
+      updateTabIndicator(tabBar, tabIndicator, false);
+    }
+
+    var initialView = readViewFromUrl() || activeView;
+    if (initialView) {
+      navigate(initialView, { animate: false, updateUrl: false, scrollOnRetap: false });
+    }
+
+    document.addEventListener('click', onClick);
+    global.addEventListener('popstate', onPopState);
+    global.addEventListener('hashchange', onPopState);
+    global.addEventListener('resize', onResize);
+
+    return {
+      navigate: navigate,
+      getView: function () { return activeView; },
+      destroy: function () {
+        document.removeEventListener('click', onClick);
+        global.removeEventListener('popstate', onPopState);
+        global.removeEventListener('hashchange', onPopState);
+        global.removeEventListener('resize', onResize);
+      }
+    };
+  }
+
   function closeDialogAnimated(dialogEl, opts) {
     if (!dialogEl || !dialogEl.open) return;
 
@@ -255,6 +478,7 @@
 
     function finishClose() {
       dialogCloseCleanups.delete(dialogEl);
+      dialogClosingGuard.delete(dialogEl);
       dialogEl.classList.remove('is-closing');
       dialogEl.style.transition = '';
       dialogEl.style.transform = '';
@@ -273,8 +497,6 @@
     }
 
     if (fromSwipe && dialogEl.style.transform) {
-      // Preserve current drag offset as the before-change style so the sheet slides
-      // smoothly to 100% without jumping back to 0px for a frame.
       void dialogEl.offsetHeight;
       dialogEl.style.transition = '';
       dialogEl.classList.add('is-closing');
@@ -402,38 +624,84 @@
     header.addEventListener('touchcancel', endDrag, { passive: true });
   }
 
+  function isOutsideDialogRect(dialogEl, clientX, clientY) {
+    var rect = dialogEl.getBoundingClientRect();
+    return (
+      clientY < rect.top ||
+      clientY > rect.top + rect.height ||
+      clientX < rect.left ||
+      clientX > rect.left + rect.width
+    );
+  }
+
   function wireDialog(dialogEl, opts) {
     if (!dialogEl || wiredDialogs.has(dialogEl)) return;
     wiredDialogs.add(dialogEl);
 
     var options = opts || {};
     var lightDismiss = options.lightDismiss !== false;
-    var closeFn = function (closeOpts) {
+    var pointerDownOnBackdrop = false;
+
+    function requestClose(closeOpts) {
+      if (!dialogEl.open || dialogClosingGuard.get(dialogEl)) return;
+      dialogClosingGuard.set(dialogEl, true);
       if (typeof options.onClose === 'function') {
         options.onClose(closeOpts);
+        // Reset guard if caller handles closing asynchronously and dialog stays open.
+        if (dialogEl.open && !dialogEl.classList.contains('is-closing')) {
+          setTimeout(function () {
+            if (!dialogEl.classList.contains('is-closing')) {
+              dialogClosingGuard.delete(dialogEl);
+            }
+          }, 0);
+        }
       } else {
         closeDialogAnimated(dialogEl, closeOpts);
       }
-    };
+    }
 
-    // Intercept Escape and native closedby="any" close requests so exit animates cleanly
-    dialogEl.addEventListener('cancel', function (e) {
-      e.preventDefault();
-      closeFn({ fromSwipe: false });
+    // Migrate any remaining toasts back to #toast-root when dialog closes
+    dialogEl.addEventListener('close', function () {
+      dialogClosingGuard.delete(dialogEl);
+      pointerDownOnBackdrop = false;
+      var inDialogRoot = dialogEl.querySelector('.toast-root--in-dialog');
+      var mainRoot = document.getElementById('toast-root');
+      if (inDialogRoot) {
+        if (mainRoot) {
+          Array.prototype.slice.call(inDialogRoot.children).forEach(function (child) {
+            if (!child.classList.contains('is-leaving')) {
+              mainRoot.appendChild(child);
+            }
+          });
+        }
+        if (inDialogRoot.parentNode) inDialogRoot.parentNode.removeChild(inDialogRoot);
+      }
     });
 
-    // Backdrop light-dismiss (works in Safari without closedby and animates in all browsers)
+    // Ignore cancel events bubbling from child controls (e.g. <input type="file"> cancel)
+    dialogEl.addEventListener('cancel', function (e) {
+      if (e.target && e.target !== dialogEl) return;
+      e.preventDefault();
+      requestClose({ fromSwipe: false });
+    });
+
     if (lightDismiss) {
+      dialogEl.addEventListener('pointerdown', function (e) {
+        pointerDownOnBackdrop =
+          e.target === dialogEl && isOutsideDialogRect(dialogEl, e.clientX, e.clientY);
+      });
+      dialogEl.addEventListener('pointercancel', function () {
+        pointerDownOnBackdrop = false;
+      });
       dialogEl.addEventListener('click', function (e) {
+        var startedOnBackdrop = pointerDownOnBackdrop;
+        pointerDownOnBackdrop = false;
         if (e.target !== dialogEl) return;
-        var rect = dialogEl.getBoundingClientRect();
-        var inside =
-          rect.top <= e.clientY &&
-          e.clientY <= rect.top + rect.height &&
-          rect.left <= e.clientX &&
-          e.clientX <= rect.left + rect.width;
-        if (!inside) {
-          closeFn({ fromSwipe: false });
+        // Close only if BOTH press-down and release happened on the backdrop (prevents drag-select closes).
+        // When native closedby="any" didn't fire pointerdown in older mocks, fall back if pointerDown wasn't tracked.
+        if (!startedOnBackdrop) return;
+        if (isOutsideDialogRect(dialogEl, e.clientX, e.clientY)) {
+          requestClose({ fromSwipe: false });
         }
       });
     }
@@ -442,11 +710,130 @@
     dialogEl.addEventListener('click', function (e) {
       var btn = e.target && e.target.closest ? e.target.closest('[data-dialog-close]') : null;
       if (btn && dialogEl.contains(btn)) {
-        closeFn({ fromSwipe: false });
+        requestClose({ fromSwipe: false });
       }
     });
 
-    initDialogSwipeDismiss(dialogEl, closeFn);
+    initDialogSwipeDismiss(dialogEl, requestClose);
+  }
+
+  function positionPopover(menuEl, triggerEl) {
+    if (!menuEl || !triggerEl || typeof triggerEl.getBoundingClientRect !== 'function') return;
+    var tr = triggerEl.getBoundingClientRect();
+    var vw = global.innerWidth || document.documentElement.clientWidth || 1024;
+    var vh = global.innerHeight || document.documentElement.clientHeight || 768;
+    var gap = 6;
+    var pad = 8;
+
+    menuEl.style.left = '0px';
+    menuEl.style.top = '0px';
+    var mr = menuEl.getBoundingClientRect();
+    var mw = mr.width || menuEl.offsetWidth || 200;
+    var mh = mr.height || menuEl.offsetHeight || 120;
+
+    var left = tr.left;
+    if (left + mw > vw - pad) left = tr.right - mw;
+    left = Math.max(pad, Math.min(left, vw - mw - pad));
+
+    var top = tr.bottom + gap;
+    if (top + mh > vh - pad && tr.top - mh - gap >= pad) {
+      top = tr.top - mh - gap;
+    } else if (top + mh > vh - pad) {
+      top = Math.max(pad, vh - mh - pad);
+    }
+
+    menuEl.style.left = Math.round(left) + 'px';
+    menuEl.style.top = Math.round(top) + 'px';
+  }
+
+  function wirePopover(menuEl) {
+    if (!menuEl || wiredPopovers.has(menuEl)) return;
+    wiredPopovers.add(menuEl);
+
+    if (!popoverTriggerDelegated) {
+      popoverTriggerDelegated = true;
+      document.addEventListener('click', function (e) {
+        var trigger = e.target && e.target.closest ? e.target.closest('[popovertarget]') : null;
+        if (!trigger) return;
+        var targetId = trigger.getAttribute('popovertarget');
+        var pop = targetId ? document.getElementById(targetId) : null;
+        if (pop) popoverTriggers.set(pop, trigger);
+      }, true);
+    }
+
+    function getItems() {
+      return Array.prototype.slice.call(menuEl.querySelectorAll('.menu-item:not(:disabled), [role="menuitem"]:not(:disabled)'));
+    }
+
+    function onScrollClose() {
+      if (typeof menuEl.hidePopover === 'function') {
+        try {
+          if (menuEl.matches && menuEl.matches(':popover-open')) menuEl.hidePopover();
+        } catch (_e) {}
+      }
+    }
+
+    function onResizeReposition() {
+      var trigger = popoverTriggers.get(menuEl);
+      if (!trigger) return;
+      try {
+        if (menuEl.matches && menuEl.matches(':popover-open')) positionPopover(menuEl, trigger);
+      } catch (_e) {}
+    }
+
+    menuEl.addEventListener('toggle', function (e) {
+      var open = e && e.newState === 'open';
+      if (open) {
+        var trigger = popoverTriggers.get(menuEl) || (menuEl.id ? document.querySelector('[popovertarget="' + menuEl.id + '"]') : null);
+        if (trigger) {
+          popoverTriggers.set(menuEl, trigger);
+          positionPopover(menuEl, trigger);
+        }
+        var items = getItems();
+        if (items.length > 0 && typeof items[0].focus === 'function') {
+          items[0].focus();
+        }
+        global.addEventListener('scroll', onScrollClose, { passive: true, capture: true });
+        global.addEventListener('resize', onResizeReposition);
+      } else {
+        global.removeEventListener('scroll', onScrollClose, { capture: true });
+        global.removeEventListener('resize', onResizeReposition);
+      }
+    });
+
+    menuEl.addEventListener('keydown', function (e) {
+      var items = getItems();
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        if (typeof menuEl.hidePopover === 'function') menuEl.hidePopover();
+        var trigger = popoverTriggers.get(menuEl);
+        if (trigger && typeof trigger.focus === 'function') trigger.focus();
+        return;
+      }
+      if (items.length === 0) return;
+      var activeEl = document.activeElement;
+      var idx = items.indexOf(activeEl);
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        items[(idx + 1) % items.length].focus();
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        items[(idx - 1 + items.length) % items.length].focus();
+      } else if (e.key === 'Home') {
+        e.preventDefault();
+        items[0].focus();
+      } else if (e.key === 'End') {
+        e.preventDefault();
+        items[items.length - 1].focus();
+      }
+    });
+  }
+
+  function initPopovers(root) {
+    var scope = root || document;
+    if (scope && typeof scope.querySelectorAll === 'function') {
+      scope.querySelectorAll('[popover].popover-menu').forEach(wirePopover);
+    }
   }
 
   function initShortcuts(opts) {
@@ -467,7 +854,7 @@
       if (e.key === '/' && !inField) {
         if (document.querySelector('dialog[open]')) return;
         var input = document.querySelector(searchSelector);
-        if (input && input.offsetParent !== null) {
+        if (input && isVisible(input)) {
           e.preventDefault();
           input.focus();
           if (typeof input.select === 'function') input.select();
@@ -527,14 +914,28 @@
     ['line', { x1: '6', y1: '6', x2: '18', y2: '18' }]
   ];
 
+  function getActiveToastRoot() {
+    var openDialog = document.querySelector('dialog[open]');
+    if (openDialog) {
+      var inDialog = openDialog.querySelector ? openDialog.querySelector('.toast-root--in-dialog') : null;
+      if (!inDialog) {
+        inDialog = document.createElement('div');
+        inDialog.className = 'toast-root toast-root--in-dialog';
+        inDialog.setAttribute('aria-live', 'polite');
+        openDialog.appendChild(inDialog);
+      }
+      return inDialog;
+    }
+    return document.getElementById('toast-root');
+  }
+
   function toast(message, variant, opts) {
-    var root = document.getElementById('toast-root');
+    var root = getActiveToastRoot();
     if (!root) return null;
 
     var v = variant && TOAST_ICONS[variant] ? variant : 'info';
     var options = opts && typeof opts === 'object' ? opts : {};
     var dismissible = options.dismissible !== false;
-    // Danger toasts persist until dismissed by default (WCAG 2.2.1); others auto-dismiss after 4000ms
     var duration =
       typeof options.duration === 'number'
         ? options.duration
@@ -616,7 +1017,13 @@
     var storageKey = options.storageKey || 'adel_app_theme';
     var toggleSelector = options.toggleSelector || '.theme-toggle';
     var labels = Object.assign(
-      { system: 'System', light: 'Light', dark: 'Dark' },
+      {
+        system: 'System',
+        light: 'Light',
+        dark: 'Dark',
+        ariaSystem: 'Theme: {pref} ({resolved}). Click to switch.',
+        ariaExplicit: 'Theme: {pref}. Click to switch.'
+      },
       options.labels || {}
     );
     var mql = global.matchMedia ? global.matchMedia('(prefers-color-scheme: dark)') : null;
@@ -637,6 +1044,19 @@
 
     function writeStored(pref) {
       try {
+        var existing = localStorage.getItem(storageKey);
+        // If storageKey holds an app state JSON object, update ONLY settings.theme so saved data is never wiped.
+        if (existing && existing.charAt(0) === '{') {
+          var parsed = JSON.parse(existing);
+          if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+            if (!parsed.settings || typeof parsed.settings !== 'object' || Array.isArray(parsed.settings)) {
+              parsed.settings = {};
+            }
+            parsed.settings.theme = pref;
+            localStorage.setItem(storageKey, JSON.stringify(parsed));
+            return;
+          }
+        }
         if (pref === 'system') {
           localStorage.removeItem(storageKey);
         } else {
@@ -651,6 +1071,24 @@
       return mql && mql.matches ? 'dark' : 'light';
     }
 
+    function formatAria(pref, resolved) {
+      var resolvedLabel = resolved === 'dark' ? labels.dark : labels.light;
+      var prefLabel = labels[pref] || labels.system;
+      if (typeof options.formatAria === 'function') {
+        return options.formatAria({
+          preference: pref,
+          resolved: resolved,
+          prefLabel: prefLabel,
+          resolvedLabel: resolvedLabel,
+          labels: labels
+        });
+      }
+      var tpl = pref === 'system' ? labels.ariaSystem : labels.ariaExplicit;
+      return String(tpl)
+        .replace('{pref}', prefLabel)
+        .replace('{resolved}', resolvedLabel);
+    }
+
     function syncUI(pref, resolved) {
       var root = document.documentElement;
       root.setAttribute('data-theme', resolved);
@@ -662,12 +1100,8 @@
       var tcMeta = document.querySelector('meta[name="theme-color"]');
       if (tcMeta) tcMeta.setAttribute('content', resolved === 'dark' ? '#000000' : '#F2F2F7');
 
-      var resolvedLabel = resolved === 'dark' ? labels.dark : labels.light;
       var text = pref === 'system' ? labels.system : labels[pref];
-      var aria =
-        pref === 'system'
-          ? 'Theme: ' + labels.system + ' (' + resolvedLabel + '). Click to switch.'
-          : 'Theme: ' + labels[pref] + '. Click to switch.';
+      var aria = formatAria(pref, resolved);
 
       document.querySelectorAll(toggleSelector).forEach(function (btn) {
         btn.setAttribute('aria-label', aria);
@@ -748,11 +1182,15 @@
     prefersReducedMotion: prefersReducedMotion,
     initPressFeedback: initPressFeedback,
     syncSegmented: syncSegmented,
+    initSegmented: initSegmented,
     initScrollEdgeHeader: initScrollEdgeHeader,
     updateTabIndicator: updateTabIndicator,
+    initNav: initNav,
     closeDialogAnimated: closeDialogAnimated,
     initDialogSwipeDismiss: initDialogSwipeDismiss,
     wireDialog: wireDialog,
+    wirePopover: wirePopover,
+    initPopovers: initPopovers,
     initShortcuts: initShortcuts,
     applyThemeTransition: applyThemeTransition,
     toast: toast

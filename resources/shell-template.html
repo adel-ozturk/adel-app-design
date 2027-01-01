@@ -6,8 +6,10 @@
   <meta name="color-scheme" content="light dark" />
   <meta name="theme-color" content="#F2F2F7" />
   <title>App Title</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
 
-  <!-- Inline resources/theme-init.js BEFORE stylesheets to prevent FOUC -->
+  <!-- Inlined from resources/theme-init.js (unified STORAGE_KEY = 'adel_app_theme') -->
   <script>
     (function () {
       var STORAGE_KEY = 'adel_app_theme';
@@ -40,9 +42,9 @@
   </script>
 
   <!-- Load stylesheets in exact order: tokens -> shell -> (optional-widgets) -> app -->
-  <link rel="stylesheet" href="styles/tokens.css" />
-  <link rel="stylesheet" href="styles/shell.css" />
-  <link rel="stylesheet" href="styles/app.css" />
+  <link rel="stylesheet" href="tokens.css" />
+  <link rel="stylesheet" href="shell.css" />
+  <link rel="stylesheet" href="app.css" />
 </head>
 <body>
   <a class="skip-link" href="#main-canvas">Skip to content</a>
@@ -64,7 +66,7 @@
       </div>
 
       <nav class="rail-nav">
-        <button type="button" class="rail-item is-active" data-nav="overview" aria-current="page">
+        <button type="button" class="rail-item is-active" data-nav="overview" data-nav-title="Overview" aria-current="page">
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" />
             <rect x="3" y="14" width="7" height="7" rx="1.5" /><rect x="14" y="14" width="7" height="7" rx="1.5" />
@@ -72,16 +74,16 @@
           <span class="rail-item-label">Overview</span>
         </button>
 
-        <button type="button" class="rail-item" data-nav="items">
+        <button type="button" class="rail-item" data-nav="items" data-nav-title="Library">
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <line x1="8" y1="6" x2="21" y2="6" /><line x1="8" y1="12" x2="21" y2="12" /><line x1="8" y1="18" x2="21" y2="18" />
             <circle cx="4" cy="6" r="1" /><circle cx="4" cy="12" r="1" /><circle cx="4" cy="18" r="1" />
           </svg>
           <span class="rail-item-label">Library</span>
-          <span class="rail-badge">3</span>
+          <span class="rail-badge">2</span>
         </button>
 
-        <button type="button" class="rail-item" data-nav="settings">
+        <button type="button" class="rail-item" data-nav="settings" data-nav-title="Settings">
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <circle cx="12" cy="12" r="3" />
             <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
@@ -130,56 +132,117 @@
       <main id="main-canvas" class="main-canvas" tabindex="-1">
         <!-- Render view updates inside #view-root; keep outer shell persistent -->
         <div id="view-root" class="view-stack">
-          <section class="kpi-grid" aria-label="Summary metrics">
-            <article class="kpi-card">
-              <span class="kpi-label">Completed</span>
-              <span class="kpi-value">68%</span>
-              <div class="kpi-bar"><div class="kpi-bar-fill kpi-bar-fill--accent" style="width: 68%"></div></div>
-            </article>
-            <article class="kpi-card">
-              <span class="kpi-label">Active Items</span>
-              <span class="kpi-value">14</span>
-            </article>
-          </section>
 
-          <section class="sheet">
-            <div class="sheet-header">
-              <div>
-                <h2>Workspace</h2>
-                <p class="sheet-subtitle">Opaque content card on the grouped canvas.</p>
-              </div>
-              <div class="filter-bar">
-                <div class="search-wrap">
-                  <svg class="icon icon--sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" />
-                  </svg>
-                  <input class="search-input" type="search" placeholder="Filter..." aria-label="Filter items" />
-                  <kbd class="kbd" aria-hidden="true">/</kbd>
+          <div class="view is-active" data-view="overview">
+            <div class="view-stack">
+              <section class="kpi-grid" aria-label="Summary metrics">
+                <article class="kpi-card">
+                  <span class="kpi-label">Completed</span>
+                  <span class="kpi-value">68%</span>
+                  <div class="kpi-bar"><div class="kpi-bar-fill kpi-bar-fill--accent" style="width: 68%"></div></div>
+                </article>
+                <article class="kpi-card">
+                  <span class="kpi-label">Active Items</span>
+                  <span class="kpi-value">2</span>
+                </article>
+              </section>
+
+              <section class="sheet">
+                <div class="sheet-header">
+                  <div>
+                    <h2>Workspace</h2>
+                    <p class="sheet-subtitle">Opaque content card on the grouped canvas.</p>
+                  </div>
+                  <div class="filter-bar">
+                    <div class="search-wrap">
+                      <svg class="icon icon--sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" />
+                      </svg>
+                      <input class="search-input" id="overview-search" type="search" placeholder="Filter..." aria-label="Filter items" />
+                      <kbd class="kbd" aria-hidden="true">/</kbd>
+                    </div>
+
+                    <div class="segmented" data-seg-id="main-filter" role="group" aria-label="Filter items">
+                      <button type="button" class="segmented-btn is-active" data-value="all" aria-pressed="true">All</button>
+                      <button type="button" class="segmented-btn" data-value="active" aria-pressed="false">Active</button>
+                    </div>
+                  </div>
                 </div>
 
-                <div class="segmented" data-seg-id="main-filter" role="tablist" aria-label="View mode">
-                  <button type="button" class="segmented-btn is-active" role="tab" aria-selected="true">All</button>
-                  <button type="button" class="segmented-btn" role="tab" aria-selected="false">Active</button>
+                <div class="table-wrap" tabindex="0" role="region" aria-label="Workspace items">
+                  <table class="data-table" id="overview-table">
+                    <thead>
+                      <tr>
+                        <th>Item</th>
+                        <th>Status</th>
+                        <th class="num-col">Updated</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr data-state="active">
+                        <td>Project Alpha</td>
+                        <td><span class="badge badge--ok">Active</span></td>
+                        <td class="num-col">Today</td>
+                      </tr>
+                      <tr data-state="active">
+                        <td>Design Review</td>
+                        <td><span class="badge badge--info">Active</span></td>
+                        <td class="num-col">Yesterday</td>
+                      </tr>
+                      <tr data-state="done">
+                        <td>Archive Migration</td>
+                        <td><span class="badge badge--neutral">Done</span></td>
+                        <td class="num-col">Last week</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </section>
+            </div>
+          </div>
+
+          <div class="view" data-view="items" hidden>
+            <section class="sheet">
+              <div class="sheet-header">
+                <div>
+                  <h2>Library</h2>
+                  <p class="sheet-subtitle">Replace this view with your app's library or collection list.</p>
+                </div>
+                <button type="button" class="btn btn--secondary" popovertarget="item-actions-menu">Actions</button>
+              </div>
+              <div class="empty-state">
+                <p class="empty-state-title">Ready for your content</p>
+                <p class="empty-state-text">Navigation, URL sync, and Back/Forward history are wired automatically via <code>AdelMotion.initNav()</code>.</p>
+              </div>
+            </section>
+          </div>
+
+          <div class="view" data-view="settings" hidden>
+            <section class="sheet">
+              <div class="sheet-header">
+                <div>
+                  <h2>Settings</h2>
+                  <p class="sheet-subtitle">Preferences and local storage controls.</p>
                 </div>
               </div>
-            </div>
+              <div class="well">
+                <label class="switch-row">
+                  <span>Enable offline cache</span>
+                  <input type="checkbox" role="switch" class="switch" checked />
+                </label>
+              </div>
+            </section>
+          </div>
 
-            <div class="well">
-              <label class="switch-row">
-                <span>Enable offline cache</span>
-                <input type="checkbox" role="switch" class="switch" checked />
-              </label>
-            </div>
-          </section>
         </div>
       </main>
     </div>
 
-    <!-- Floating Mobile Bottom Tab Bar (< 900px, Liquid Glass chrome, MAX 5 items) -->
+    <!-- Floating Mobile Liquid Glass Bottom Tab Bar (< 900px, MAX 5 items) -->
     <nav class="tab-bar glass" id="mobile-tab-bar" aria-label="Primary navigation">
       <span class="tab-bar-indicator" id="tab-bar-indicator" aria-hidden="true"></span>
 
-      <button type="button" class="tab-item is-active" data-nav="overview" aria-current="page">
+      <button type="button" class="tab-item is-active" data-nav="overview" data-nav-title="Overview" aria-current="page">
         <span class="tab-icon-wrap">
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" />
@@ -189,18 +252,18 @@
         <span class="tab-label">Overview</span>
       </button>
 
-      <button type="button" class="tab-item" data-nav="items">
+      <button type="button" class="tab-item" data-nav="items" data-nav-title="Library">
         <span class="tab-icon-wrap">
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <line x1="8" y1="6" x2="21" y2="6" /><line x1="8" y1="12" x2="21" y2="12" /><line x1="8" y1="18" x2="21" y2="18" />
             <circle cx="4" cy="6" r="1" /><circle cx="4" cy="12" r="1" /><circle cx="4" cy="18" r="1" />
           </svg>
-          <span class="tab-badge">3</span>
+          <span class="tab-badge">2</span>
         </span>
         <span class="tab-label">Library</span>
       </button>
 
-      <button type="button" class="tab-item" data-nav="settings">
+      <button type="button" class="tab-item" data-nav="settings" data-nav-title="Settings">
         <span class="tab-icon-wrap">
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <circle cx="12" cy="12" r="3" />
@@ -210,6 +273,12 @@
         <span class="tab-label">Settings</span>
       </button>
     </nav>
+  </div>
+
+  <!-- Anchored Native Popover Menu -->
+  <div id="item-actions-menu" popover class="popover-menu" role="menu">
+    <button type="button" class="menu-item" role="menuitem">New Item</button>
+    <button type="button" class="menu-item" role="menuitem">Export List</button>
   </div>
 
   <!-- Native Modal Dialog (Desktop centered / Mobile swipe-to-dismiss bottom sheet) -->
@@ -225,7 +294,7 @@
     <div class="modal-body">
       <p class="field-hint">Export or import local app state as JSON.</p>
       <div class="action-bar">
-        <button type="button" class="btn btn--primary">Export JSON</button>
+        <button type="button" class="btn btn--primary" id="export-btn">Export JSON</button>
         <button type="button" class="btn btn--secondary" data-dialog-close>Cancel</button>
       </div>
     </div>
@@ -233,31 +302,56 @@
 
   <div id="toast-root" class="toast-root" aria-live="polite"></div>
 
-  <script src="js/motion.js"></script>
+  <script src="motion.js"></script>
   <script>
     (function () {
       AdelTheme.init({ storageKey: 'adel_app_theme' });
       AdelMotion.initPressFeedback();
       AdelMotion.initScrollEdgeHeader('.topbar');
       AdelMotion.initShortcuts();
+      AdelMotion.initPopovers();
+      AdelMotion.initNav({ defaultView: 'overview' });
+
+      var filterValue = 'all';
+      var searchInput = document.getElementById('overview-search');
+      function applyFilter() {
+        var q = searchInput ? searchInput.value.trim().toLowerCase() : '';
+        document.querySelectorAll('#overview-table tbody tr').forEach(function (row) {
+          var matchesState = filterValue === 'all' || row.getAttribute('data-state') === filterValue;
+          var matchesQuery = !q || row.textContent.toLowerCase().indexOf(q) !== -1;
+          row.hidden = !(matchesState && matchesQuery);
+        });
+      }
+      AdelMotion.initSegmented(document, function (evt) {
+        if (evt.segId === 'main-filter') {
+          filterValue = evt.value;
+          applyFilter();
+        }
+      });
+      if (searchInput) searchInput.addEventListener('input', applyFilter);
 
       var dialog = document.getElementById('app-dialog');
       AdelMotion.wireDialog(dialog);
 
       ['open-utility-dialog', 'open-utility-dialog-mobile'].forEach(function (id) {
         var btn = document.getElementById(id);
-        if (btn) btn.addEventListener('click', function () { dialog.showModal(); });
+        if (btn) btn.addEventListener('click', function () { if (!dialog.open) dialog.showModal(); });
       });
 
-      var tabBar = document.getElementById('mobile-tab-bar');
-      var tabIndicator = document.getElementById('tab-bar-indicator');
-      AdelMotion.syncSegmented(document, { instant: true });
-      AdelMotion.updateTabIndicator(tabBar, tabIndicator, false);
+      var exportBtn = document.getElementById('export-btn');
+      if (exportBtn) {
+        exportBtn.addEventListener('click', function () {
+          AdelMotion.toast('Export ready.', 'ok');
+        });
+      }
 
-      window.addEventListener('resize', function () {
-        AdelMotion.syncSegmented(document, { instant: true });
-        AdelMotion.updateTabIndicator(tabBar, tabIndicator, false);
-      });
+      /* Register Service Worker when served over http(s)
+      if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+        window.addEventListener('load', function () {
+          navigator.serviceWorker.register('./sw.js');
+        });
+      }
+      */
     })();
   </script>
 </body>

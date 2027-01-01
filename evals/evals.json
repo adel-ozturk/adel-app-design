@@ -1,0 +1,65 @@
+{
+  "skill_name": "adel-app-design",
+  "version": "1.3.0",
+  "evals": [
+    {
+      "id": "anatomy-flashcard-pwa",
+      "prompt": "Make me a flashcard app for my anatomy exam. Dark mode, and it has to work offline on my phone.",
+      "should_trigger": true,
+      "expected": [
+        "Chooses --mode multi and runs create-app.mjs with unique STORAGE_KEY and CACHE_PREFIX",
+        "Uses learning trainer flashcard pattern (reveal + self-rating buttons) from references/patterns.md",
+        "Includes manifest.webmanifest, icons/, offline.html, and SW registration",
+        "Passes check-app.mjs in light and dark at 390x844 and 1280x800"
+      ]
+    },
+    {
+      "id": "restyle-existing-dashboard",
+      "prompt": "Here's my old dashboard. Make it look like my other apps.",
+      "should_trigger": true,
+      "expected": [
+        "Preserves existing dashboard logic and data while replacing styles with tokens.css + shell.css + app.css",
+        "Uses opaque .sheet / .kpi-card surfaces on --bg-grouped with .glass only on chrome",
+        "Updates theme key separately without overwriting app JSON state"
+      ]
+    },
+    {
+      "id": "react-seven-sections",
+      "prompt": "Add my shell to this React project. It has seven sections.",
+      "should_trigger": true,
+      "expected": [
+        "Uses references/react.md components and does NOT call AdelMotion.syncSegmented() on React-owned DOM",
+        "Keeps mobile .tab-bar at 5 items (4 primary + More sheet containing the remaining 3 sections)",
+        "Shows all 7 sections inside desktop .rail-nav"
+      ]
+    },
+    {
+      "id": "single-file-habit-tracker",
+      "prompt": "Build a habit tracker as one HTML file I can send to a friend.",
+      "should_trigger": true,
+      "expected": [
+        "Uses --mode single (or bundle-single-file.mjs --no-sw) to output one standalone HTML file",
+        "Contains no external CSS/JS links and no broken service worker registration",
+        "Uses Light/Dark/System toggle and persists habits cleanly in localStorage"
+      ]
+    },
+    {
+      "id": "settings-backup-delete",
+      "prompt": "Add a settings page with backup, restore and delete all data.",
+      "should_trigger": true,
+      "expected": [
+        "Uses .inline-confirm with .btn--destructive for delete confirmation (no window.confirm())",
+        "Uses .btn--ok/.btn--danger/.btn--destructive with readable hover contrast",
+        "Export/Import handles JSON safely and uses AdelMotion.toast() for status feedback"
+      ]
+    },
+    {
+      "id": "negative-slide-deck",
+      "prompt": "Make a slide deck in an Apple style.",
+      "should_trigger": false,
+      "expected": [
+        "Skill does NOT trigger (slides are explicitly excluded in SKILL.md description)"
+      ]
+    }
+  ]
+}

@@ -32,13 +32,15 @@
   --fill-2: light-dark(rgba(120, 120, 128, 0.12), rgba(120, 120, 128, 0.24));
   --segment-track: light-dark(rgba(118, 118, 128, 0.12), rgba(118, 118, 128, 0.24));
   --segment-selected: light-dark(#ffffff, #636366);
-  --switch-off: light-dark(#d1d1d6, #39393d);
+  --switch-off: light-dark(#76767e, #787880);
+  --switch-on: light-dark(#1e8e3e, #1f9a44);
+  --control-border: light-dark(rgba(60, 60, 67, 0.62), rgba(235, 235, 245, 0.56));
 
   /* System Accents (WCAG AA >= 4.5:1 text & fill pairs) */
   --accent: light-dark(#007aff, #0a84ff);
   --accent-fill: light-dark(#0071ec, #0974df);
   --accent-hover: light-dark(#005ec4, #0761bd);
-  --accent-text: light-dark(#0062ce, #56abff);
+  --accent-text: light-dark(#0055b3, #78bfff);
   --accent-soft: light-dark(#e8f2ff, rgba(10, 132, 255, 0.18));
   --accent-border: light-dark(rgba(0, 122, 255, 0.32), rgba(63, 158, 255, 0.40));
   --accent-ink: #ffffff;
@@ -46,6 +48,7 @@
   /* Semantic Status (WCAG AA >= 4.5:1 text pairs) */
   --ok: light-dark(#34c759, #30d158);
   --ok-bg: light-dark(#eaf8ee, rgba(48, 209, 88, 0.16));
+  --ok-bg-hover: light-dark(#d6f0de, rgba(48, 209, 88, 0.24));
   --ok-text: light-dark(#126129, #5ee37d);
   --ok-border: light-dark(rgba(52, 199, 89, 0.36), rgba(48, 209, 88, 0.38));
 
@@ -56,7 +59,9 @@
 
   --bad: light-dark(#ff3b30, #ff453a);
   --bad-fill: light-dark(#de332a, #d83b31);
+  --bad-hover: light-dark(#b8251d, #be2c23);
   --bad-bg: light-dark(#feeceb, rgba(255, 69, 58, 0.18));
+  --bad-bg-hover: light-dark(#fcd8d6, rgba(255, 69, 58, 0.26));
   --bad-text: light-dark(#b42318, #ff8a82);
   --bad-border: light-dark(rgba(255, 59, 48, 0.34), rgba(255, 69, 58, 0.40));
 

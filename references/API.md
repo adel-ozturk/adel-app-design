@@ -2,26 +2,20 @@
 
 Runtime reference for `resources/theme-init.js`, `resources/motion.js` (`window.AdelMotion` and `window.AdelTheme`), and `resources/sw-template.js`.
 
-All runtime modules are zero-dependency vanilla JavaScript targeting modern browsers. For React, Vue, Svelte, or other virtual-DOM frameworks, import `resources/tokens.css` and `resources/shell.css` only — do **not** call `AdelMotion.syncSegmented()` on framework-managed DOM.
+All runtime modules are zero-dependency vanilla JavaScript. For React, Vue, or Svelte, import `resources/tokens.css` and `resources/shell.css` and follow [react.md](./react.md) instead of calling `AdelMotion.syncSegmented()`.
 
 ---
 
 ## `resources/theme-init.js` (Inline `<head>` Snippet)
 
-Place inline in `<head>` immediately after `<meta name="color-scheme" content="light dark">` and `<meta name="theme-color">`, **before** any `<link rel="stylesheet">`.
+Place inline in `<head>` immediately after `<meta name="color-scheme" content="light dark">` and `<meta name="theme-color">`, **before** any `<link rel="stylesheet">`. `scripts/create-app.mjs` injects this from the single source file automatically.
 
 ### Storage Contract
 - Default key: `'adel_app_theme'` (override `STORAGE_KEY` if integrating with an existing app store).
 - Accepted `localStorage` values:
   - Plain string: `'light' | 'dark' | 'system'`
   - JSON state object: `{ "settings": { "theme": "light" | "dark" | "system" } }`
-  - Missing, invalid, or throwing `localStorage` gracefully defaults to `'system'`.
-
-### Side Effects on `document`
-- Sets `data-theme="light" | "dark"` (resolved theme) on `<html>`.
-- Sets `data-theme-pref="system" | "light" | "dark"` (user preference) on `<html>`.
-- Syncs `<meta name="color-scheme">` (`'light dark'`, `'light'`, or `'dark'`).
-- Syncs `<meta name="theme-color">` (`'#000000'` dark / `'#F2F2F7'` light).
+  - Missing, invalid, corrupt JSON, or throwing `localStorage` safely falls back to `'system'` while still applying `data-theme` and `<meta>` attributes.
 
 ---
 
@@ -29,96 +23,90 @@ Place inline in `<head>` immediately after `<meta name="color-scheme" content="l
 
 ### `AdelTheme.init(options)`
 
-Initializes the 3-way theme controller (`system → light → dark`), wires click delegation, listens live to OS color-scheme changes, and syncs across browser tabs via the `storage` event.
+Initializes the 3-way theme controller (`system → light → dark`), wires click delegation, listens live to OS color-scheme changes, and syncs across tabs via the `storage` event.
+
+- **JSON state safety:** If `storageKey` currently holds a JSON object (`{...}`), changing theme (including back to `'system'`) updates **only** `parsed.settings.theme` and preserves all other saved app data.
 
 **Options:**
 | Property | Type | Default | Description |
 | :--- | :--- | :--- | :--- |
-| `storageKey` | `string` | `'adel_app_theme'` | `localStorage` key (matches `theme-init.js`). |
+| `storageKey` | `string` | `'adel_app_theme'` | `localStorage` key (prefer a dedicated key per app). |
 | `toggleSelector` | `string` | `'.theme-toggle'` | Selector for theme cycle button(s). |
-| `labels` | `{ system, light, dark }` | `{ system: 'System', light: 'Light', dark: 'Dark' }` | Localized labels for `.theme-toggle-label` and `aria-label`. |
-| `onChange` | `(state: { preference, resolved }) => void` | `undefined` | Optional callback fired whenever preference or resolved theme changes. |
+| `labels` | `object` | `{ system: 'System', light: 'Light', dark: 'Dark', ariaSystem: 'Theme: {pref} ({resolved}). Click to switch.', ariaExplicit: 'Theme: {pref}. Click to switch.' }` | Localized text & full ARIA sentence templates. |
+| `formatAria` | `({ preference, resolved, prefLabel, resolvedLabel, labels }) => string` | `undefined` | Optional custom ARIA formatter overriding `ariaSystem`/`ariaExplicit`. |
+| `onChange` | `({ preference, resolved }) => void` | `undefined` | Fired whenever preference or resolved theme changes. |
 
-**Returns `ThemeController`:**
-| Method | Signature | Behavior |
-| :--- | :--- | :--- |
-| `getPreference()` | `() => 'system' \| 'light' \| 'dark'` | Returns the stored user preference. |
-| `getResolved()` | `() => 'light' \| 'dark'` | Returns the active computed theme. |
-| `setTheme(pref, opts?)` | `(pref: string, opts?: { persist?: boolean, animate?: boolean, toggleBtn?: Element \| null }) => { preference, resolved }` | Sets theme explicitly. `persist: false` skips `localStorage` write; `animate: true` runs `AdelMotion.applyThemeTransition(toggleBtn)`. |
-| `cycle(toggleBtn?)` | `(toggleBtn?: Element \| null) => { preference, resolved }` | Cycles `system → light → dark → system`, persists, and animates. |
-| `destroy()` | `() => void` | Removes `click`, `matchMedia` `change`, and `storage` listeners. |
+**Returned Controller:** `getPreference()`, `getResolved()`, `setTheme(pref, { persist?, animate?, toggleBtn? })`, `cycle(toggleBtn?)`, `destroy()`.
 
 ---
 
 ## `window.AdelMotion`
 
 ### `prefersReducedMotion()`
-Returns `boolean` reflecting `matchMedia('(prefers-reduced-motion: reduce)').matches`.
+Returns `boolean` for `matchMedia('(prefers-reduced-motion: reduce)').matches`.
 
 ### `initPressFeedback(extraSelector?)`
-Registers passive pointer listeners (`pointerdown`, `pointermove`, `pointerup`, `pointercancel`) to apply `.is-pressed` with a minimum `90ms` hold duration and cancel when dragged `> 10px`.
-- Default selector: `'button:not(:disabled), a.btn, a.chip, label.btn, .ios-row'`
-- Also tracks the most recent `[data-seg-id]` container interacted with so `syncSegmented()` animates only user-triggered changes.
+Applies `.is-pressed` with a `90ms` minimum hold using passive pointer events and tracks recent `[data-seg-id]` interactions.
 
 ### `syncSegmented(root?, opts?)`
-Measures active options inside every `[data-seg-id]` container within `root` (default `document`) and positions or slides `<span class="seg-thumb">`.
-- Active selectors checked in order: `:scope > .is-active`, `:scope > [aria-selected="true"]`, `:scope > [aria-pressed="true"]`.
-- **Options:** `{ instant?: boolean, forceAnimate?: boolean }`.
-- Pass `{ instant: true }` on initial paint and `window.resize`.
-- **DOM note:** Imperatively inserts `<span class="seg-thumb" aria-hidden="true">` — do not call on VDOM-managed containers.
+Positions/slides `<span class="seg-thumb">` inside visible `[data-seg-id]` containers (uses `getClientRects().length > 0`). Options: `{ instant?: boolean, forceAnimate?: boolean }`. Do not call on VDOM-managed DOM.
+
+### `initSegmented(root?, onChange?)`
+Wires click delegation on `[data-seg-id]` containers:
+- Updates `.is-active`, plus `aria-pressed` (`role="group"`) or `aria-selected` + roving `tabindex` (`role="tablist"`).
+- Wires `ArrowLeft`/`ArrowRight`/`Home`/`End` keyboard nav for `role="tablist"`.
+- Invokes `onChange({ segId, value, button, container })` where `value` reads `data-value` → `data-filter` → `data-minutes` → `textContent`.
+- Returns `destroy()`.
 
 ### `initScrollEdgeHeader(topbarSelector?)`
-Toggles `.is-scrolled` on `topbarSelector` (default `'.topbar'`) when `window.scrollY > 8` using a passive scroll listener. Returns a `sync()` function to re-evaluate manually.
+Toggles `.is-scrolled` when `window.scrollY > 8`. Returns `sync()`.
 
 ### `updateTabIndicator(barEl, indicatorEl, animate?)`
-Positions `.tab-bar-indicator` (`indicatorEl`) behind the active `.tab-item` inside `barEl` (`.tab-item.is-active` or `.tab-item[aria-current="page"]`). Pass `animate = false` on first render / resize, `true` on user tab switches.
+Positions `.tab-bar-indicator` behind the active `.tab-item` using `getClientRects().length > 0` (works cleanly on `position: fixed` tab bars).
+
+### `initNav(opts?)`
+Complete navigation controller with URL history sync:
+- **Options:** `{ defaultView, titles, topbarTitleSelector = '#topbar-title', tabBarSelector = '#mobile-tab-bar', indicatorSelector = '#tab-bar-indicator', syncUrl = true, onNavigate }`.
+- Reads initial view from `?view=<id>` (`http:`/`https:`) or `#<id>` (`file:`).
+- Clicking `[data-nav]` switches `.view[data-view]` panels, updates `#topbar-title`, updates `aria-current="page"`, slides `.tab-bar-indicator`, re-syncs segmented controls, and pushes URL state so browser Back/Forward works.
+- Tapping the active tab smooth-scrolls to top.
+- Returns `{ navigate, getView, destroy }`.
 
 ### `closeDialogAnimated(dialogEl, opts?)`
-Plays the exit transition on an open `<dialog>` before calling `dialogEl.close()`.
-- **Options:**
-  - `fromSwipe?: boolean` — preserves current inline `transform` drag offset so mobile bottom sheets slide down cleanly to `100%` without jumping back to `0px`.
-  - `returnValue?: string` — optional value passed to `dialogEl.close(returnValue)`.
-- Uses `getAnimations()` (with `transitionend` and timeout fallback) to match CSS durations automatically. Closes immediately when `prefers-reduced-motion: reduce` is active.
+Plays the exit animation before `dialogEl.close()`. Options: `{ fromSwipe?: boolean, returnValue?: string }`.
 
 ### `initDialogSwipeDismiss(dialogEl, onClose?)`
-Adds touch swipe-to-dismiss to `.modal-header` for viewports `< 640px`. Releases downward drags `> 90px` (or `> 28px` with velocity `> 0.35 px/ms`) via `onClose({ fromSwipe: true })`; snaps back otherwise.
+Adds mobile (`< 640px`) touch swipe-to-dismiss on `.modal-header` without snapping back before closing.
 
 ### `wireDialog(dialogEl, opts?)`
-Idempotent one-call setup for `<dialog class="modal-dialog">` (safe to call once per element):
-- Intercepts `cancel` (`Escape` and native `closedby="any"` close requests) so exits animate instead of snapping shut.
-- Enables backdrop light-dismiss via bounding-rect hit testing (works across Safari, Chrome, and Firefox).
-- Wires any `[data-dialog-close]` button inside `dialogEl`.
-- Calls `initDialogSwipeDismiss(dialogEl, closeFn)`.
-- **Options:** `{ lightDismiss?: boolean (default true), onClose?: (closeOpts) => void }`.
+Idempotent one-call modal setup:
+- Guards against repeat/double `onClose` calls while closing.
+- Ignores `cancel` events bubbling from child elements (e.g. `<input type="file">`).
+- Requires **both** `pointerdown` and `click` on the backdrop before light-dismissing (drag-select never closes the dialog).
+- Wires `[data-dialog-close]` buttons and `initDialogSwipeDismiss()`.
+- Moves any active toasts inside `.toast-root--in-dialog` back to `#toast-root` on `close`.
+- Options: `{ lightDismiss?: boolean (default true), onClose?: (closeOpts) => void }`.
+
+### `wirePopover(menuEl)` / `initPopovers(root?)`
+Anchors `[popover].popover-menu` elements next to their `[popovertarget]` trigger button, flips above when near the bottom edge, clamps horizontally, closes on scroll, repositions on resize, focuses the first enabled item on open, and supports `ArrowDown`, `ArrowUp`, `Home`, `End`, and `Escape` (restoring trigger focus).
 
 ### `initShortcuts(opts?)`
-Registers global keyboard shortcuts and returns a `destroy()` cleanup function:
-- `/` focuses the first visible search input (`searchSelector`, default `'.search-input, [data-search-input]'`) unless focus is already inside an editable field or a `<dialog open>` is visible.
-- `Escape` inside a matching search input clears its value (dispatching an `input` event) or blurs if already empty.
+Wires `/` to focus the first visible search input (`searchSelector`, default `'.search-input, [data-search-input]'`) and `Escape` inside search to clear/blur. Returns `destroy()`.
 
 ### `applyThemeTransition(toggleBtn?)`
-Briefly adds `:root.theme-transitioning` (`220ms`) and `.is-cycling` on `toggleBtn` so theme switches crossfade cleanly. No-op under `prefers-reduced-motion: reduce`.
+Briefly adds `:root.theme-transitioning` and `.is-cycling` (no-op under reduced motion).
 
 ### `toast(message, variant?, opts?)`
-Appends an accessible, opaque-backed notification to `#toast-root` and returns `{ dismiss, el }` (or `null` if `#toast-root` is missing).
-
-- **Security:** Always renders `message` via `span.textContent` and icons via `document.createElementNS`. **Never accepts or parses raw HTML strings.**
-- **Parameters:**
-  - `message` (`string`): Plain text message.
-  - `variant` (`'info' | 'ok' | 'warn' | 'danger'`, default `'info'`).
-  - `opts` (`object`, optional):
-    - `duration?: number` — auto-dismiss delay in ms. Defaults to `4000` for `info`/`ok`/`warn`, and `0` (persistent until dismissed, WCAG 2.2.1) for `danger`.
-    - `dismissible?: boolean` (default `true`) — renders a `.toast-close` button.
-    - `closeLabel?: string` (default `'Close notification'`) — accessible label for `.toast-close`.
-    - `iconNode?: Element` — optional pre-built DOM/SVG Element node (never an HTML string).
-- **ARIA behavior:** `danger` uses `role="alert"` and `aria-live="assertive"`; all other variants use `role="status"` and `aria-live="polite"`.
-- **Timers:** Auto-dismiss pauses on `mouseenter` and `focusin`, resuming on `mouseleave` / `focusout`.
+Renders plain text safely (`textContent` + `createElementNS`, **never** `innerHTML`). Automatically mounts inside `.toast-root--in-dialog` when a `<dialog open>` is visible so errors remain unblurred and clickable.
+- `variant`: `'info' | 'ok' | 'warn' | 'danger'` (default `'info'`).
+- `opts`: `{ duration?, dismissible? (default true), closeLabel?, iconNode? }`.
+- `danger` defaults to `duration: 0` (persistent), `role="alert"`, `aria-live="assertive"`. Other variants default to `4000ms`, `role="status"`, `aria-live="polite"`, pausing on hover/focus.
+- Returns `{ dismiss, el }` (or `null` if no toast root exists).
 
 ---
 
 ## `resources/sw-template.js`
 
-Starter offline-first Service Worker template:
-- Rename `CACHE_NAME` when bumping cached assets (old caches are deleted on `activate`).
-- Pre-caches `./`, `./index.html`, `./styles/tokens.css`, `./styles/shell.css`, `./styles/app.css`, and `./js/motion.js` on `install`.
-- Uses stale-while-revalidate for same-origin `GET` requests (never intercepts cross-origin requests or API mutations).
+- Deletes **only** caches matching `CACHE_PREFIX` (never deletes sibling apps' caches on the same domain).
+- Caches **only** URLs in `ALLOWLIST_PATHS` (never stores private API responses).
+- Navigation requests (`req.mode === 'navigate'`, including `/?view=...` and subpaths) fall back to cached `./index.html`, then `./offline.html`.

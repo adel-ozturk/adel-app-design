@@ -22,7 +22,7 @@ const swTemplateJs = read('resources/sw-template.js');
 
 test('every CSS var(--*) reference resolves to a token defined in tokens.css', () => {
   const defs = new Set([...tokensCss.matchAll(/(--[a-z0-9-]+)\s*:/gi)].map((m) => m[1]));
-  defs.add('--chk-icon'); // local custom property scoped to .checkbox
+  defs.add('--chk-icon');
 
   for (const [name, content] of [
     ['resources/shell.css', shellCss],
@@ -49,7 +49,26 @@ test('tokens.css uses single-source light-dark() and cascade-safe transparency o
   );
 });
 
-test('semantic toasts use opaque --bg-cell backing in shell.css', () => {
+test('button variants define explicit hover and active contrast rules', () => {
+  for (const cls of ['.btn--ok', '.btn--danger', '.btn--destructive']) {
+    assert.match(shellCss, new RegExp(`\\${cls}:active:not\\(:disabled\\)`), `${cls} missing active rule`);
+    assert.match(shellCss, new RegExp(`\\${cls}:hover:not\\(:disabled\\)`), `${cls} missing hover rule`);
+  }
+});
+
+test('inputs use 16px on touch devices and support validation errors', () => {
+  assert.match(shellCss, /@media\s*\(pointer:\s*coarse\),\s*\(max-width:\s*899px\)\s*\{[\s\S]*font-size:\s*1rem;/);
+  assert.match(shellCss, /\.field-error\s*\{/);
+  assert.match(shellCss, /\.is-invalid/);
+});
+
+test('code block uses --code-* tokens and skeleton uses opacity pulse (no marquee)', () => {
+  assert.match(shellCss, /\.code-block\s*\{[\s\S]*var\(--code-bg\)/);
+  assert.match(shellCss, /@keyframes skeleton-pulse/);
+  assert.doesNotMatch(shellCss, /skeleton-shimmer/);
+});
+
+test('semantic toasts use opaque --bg-cell backing and support in-dialog root', () => {
   for (const [cls, tint] of [
     ['.toast--ok', '--ok-bg'],
     ['.toast--warn', '--warn-bg'],
@@ -61,6 +80,12 @@ test('semantic toasts use opaque --bg-cell backing in shell.css', () => {
     );
     assert.match(shellCss, re, `${cls} must layer ${tint} over opaque var(--bg-cell)`);
   }
+  assert.match(shellCss, /\.toast-root--in-dialog\s*\{/);
+});
+
+test('popover menu supports fixed anchoring and table-wrap has focus-visible ring', () => {
+  assert.match(shellCss, /\.popover-menu\s*\{[^}]*position:\s*fixed;[^}]*inset:\s*auto;/);
+  assert.match(shellCss, /\.table-wrap:focus-visible\s*\{/);
 });
 
 test('compact controls expand interactive hit targets to >= 44px', () => {
@@ -111,16 +136,49 @@ test('zero innerHTML and zero leaked single-app domain classes across resources'
 
 test('theme STORAGE_KEY default is unified across templates and runtime', () => {
   const key = "'adel_app_theme'";
-  assert.ok(themeInitJs.includes(`STORAGE_KEY = ${key}`), 'theme-init.js should default to adel_app_theme');
-  assert.ok(motionJs.includes(`options.storageKey || ${key}`), 'motion.js should default to adel_app_theme');
-  assert.ok(templateHtml.includes(`STORAGE_KEY = ${key}`), 'shell-template.html inline init should use adel_app_theme');
-  assert.ok(templateHtml.includes(`storageKey: ${key}`), 'shell-template.html AdelTheme.init should use adel_app_theme');
-  assert.ok(demoHtml.includes(`STORAGE_KEY = ${key}`), 'demo/index.html inline init should use adel_app_theme');
-  assert.ok(demoHtml.includes(`storageKey: ${key}`), 'demo/index.html AdelTheme.init should use adel_app_theme');
+  assert.ok(themeInitJs.includes(`STORAGE_KEY = ${key}`));
+  assert.ok(motionJs.includes(`options.storageKey || ${key}`));
+  assert.ok(templateHtml.includes(`STORAGE_KEY = ${key}`));
+  assert.ok(templateHtml.includes(`storageKey: ${key}`));
+  assert.ok(demoHtml.includes(`STORAGE_KEY = ${key}`));
+  assert.ok(demoHtml.includes(`storageKey: ${key}`));
 });
 
-test('sw-template.js precaches core design system assets', () => {
-  for (const asset of ['./index.html', './styles/tokens.css', './styles/shell.css', './js/motion.js']) {
-    assert.ok(swTemplateJs.includes(asset), `sw-template.js missing precache asset: ${asset}`);
+test('PWA starter files and icons exist and sw-template scopes cache safely', () => {
+  for (const rel of [
+    'resources/app.css',
+    'resources/manifest.webmanifest',
+    'resources/offline.html',
+    'resources/icons/icon.svg',
+    'resources/icons/icon-192.png',
+    'resources/icons/icon-512.png',
+    'resources/icons/icon-maskable-512.png'
+  ]) {
+    assert.ok(fs.existsSync(path.join(rootDir, rel)), `Missing file: ${rel}`);
+  }
+  assert.match(swTemplateJs, /CACHE_PREFIX/);
+  assert.match(swTemplateJs, /key\.startsWith\(CACHE_PREFIX\)/);
+  assert.match(swTemplateJs, /ALLOWLIST_PATHS\.has\(url\.pathname\)/);
+  assert.match(swTemplateJs, /req\.mode === 'navigate'/);
+  assert.match(swTemplateJs, /caches\.open\(CACHE_NAME\)/);
+  assert.match(swTemplateJs, /'\.\/icons\/icon\.svg'/);
+  assert.match(swTemplateJs, /'\.\/icons\/icon-192\.png'/);
+  assert.match(swTemplateJs, /offline\.html/);
+});
+
+test('inline theme-init script in shell-template.html and demo/index.html matches resources/theme-init.js', () => {
+  const normalize = (js) => js
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  const canonical = normalize(themeInitJs);
+
+  for (const [name, html] of [
+    ['resources/shell-template.html', templateHtml],
+    ['demo/index.html', demoHtml]
+  ]) {
+    const m = html.match(/<script>\s*(\(function \(\) \{[\s\S]*?\}\)\(\);)\s*<\/script>/);
+    assert.ok(m, `Missing inline theme-init script in ${name}`);
+    assert.equal(normalize(m[1]), canonical, `Inline theme-init script drifted from resources/theme-init.js in ${name}`);
   }
 });

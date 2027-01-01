@@ -1,0 +1,91 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import os from 'node:os';
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const rootDir = path.resolve(__dirname, '..');
+
+test('check-contrast.mjs accepts a custom tokens.css file path', () => {
+  const out = execFileSync(
+    process.execPath,
+    [path.join(rootDir, 'scripts/check-contrast.mjs'), path.join(rootDir, 'resources/tokens.css')],
+    { encoding: 'utf8' }
+  );
+  assert.match(out, /All 74 contrast checks PASSED/);
+});
+
+test('create-app.mjs scaffolds multi, single, and react modes cleanly', () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'adel-scaffold-test-'));
+  try {
+    // 1. multi-file PWA
+    const multiDir = path.join(tmp, 'multi-app');
+    execFileSync(process.execPath, [
+      path.join(rootDir, 'scripts/create-app.mjs'), multiDir, '--name', 'Anatomy Cards', '--mode', 'multi'
+    ]);
+    for (const rel of ['index.html', 'styles/tokens.css', 'styles/shell.css', 'styles/app.css', 'js/motion.js', 'sw.js', 'manifest.webmanifest', 'offline.html', 'icons/icon-192.png']) {
+      assert.ok(fs.existsSync(path.join(multiDir, rel)), `multi missing ${rel}`);
+    }
+    const multiHtml = fs.readFileSync(path.join(multiDir, 'index.html'), 'utf8');
+    assert.ok(multiHtml.includes("STORAGE_KEY = 'anatomy_cards_theme'"));
+    const multiSw = fs.readFileSync(path.join(multiDir, 'sw.js'), 'utf8');
+    assert.ok(multiSw.includes("CACHE_PREFIX = 'anatomy-cards-'"));
+
+    // 2. single-file standalone HTML
+    const singleDir = path.join(tmp, 'single-app');
+    execFileSync(process.execPath, [
+      path.join(rootDir, 'scripts/create-app.mjs'), singleDir, '--name', 'Habit Tracker', '--mode', 'single'
+    ]);
+    const singleHtml = fs.readFileSync(path.join(singleDir, 'index.html'), 'utf8');
+    assert.ok(singleHtml.includes('data-inlined="styles/tokens.css"'));
+    assert.ok(singleHtml.includes('data-inlined="js/motion.js"'));
+    assert.doesNotMatch(singleHtml, /<link\b[^>]*rel=["']manifest["']/);
+    assert.doesNotMatch(singleHtml, /navigator\.serviceWorker\.register\(/);
+
+    // 3. react shell starter
+    const reactDir = path.join(tmp, 'react-app');
+    execFileSync(process.execPath, [
+      path.join(rootDir, 'scripts/create-app.mjs'), reactDir, '--name', 'My React App', '--mode', 'react'
+    ]);
+    for (const rel of ['index.html', 'src/styles/tokens.css', 'src/styles/shell.css', 'src/hooks/useTheme.js', 'src/components/SegmentedControl.jsx', 'src/components/AppShell.jsx']) {
+      assert.ok(fs.existsSync(path.join(reactDir, rel)), `react missing ${rel}`);
+    }
+    // 4. HTML & $ escaping for --name
+    const escapedDir = path.join(tmp, 'escaped-app');
+    execFileSync(process.execPath, [
+      path.join(rootDir, 'scripts/create-app.mjs'), escapedDir, '--name', 'Q&A $100 <App>', '--mode', 'multi', '--slug', 'qa-app'
+    ]);
+    const escapedHtml = fs.readFileSync(path.join(escapedDir, 'index.html'), 'utf8');
+    assert.ok(escapedHtml.includes('<title>Q&amp;A $100 &lt;App&gt;</title>'), 'title must be HTML- and $-escaped');
+    assert.ok(escapedHtml.includes('<span class="rail-brand-title">Q&amp;A $100 &lt;App&gt;</span>'));
+
+    // 5. check-app.mjs passes on BOTH scaffolded multi-file PWA and standalone single-file HTML
+    const multiCheckOut = execFileSync(
+      process.execPath,
+      [path.join(rootDir, 'scripts/check-app.mjs'), multiDir],
+      { encoding: 'utf8' }
+    );
+    assert.match(multiCheckOut, /check-app PASSED/);
+
+    const singleCheckOut = execFileSync(
+      process.execPath,
+      [path.join(rootDir, 'scripts/check-app.mjs'), path.join(singleDir, 'index.html')],
+      { encoding: 'utf8' }
+    );
+    assert.match(singleCheckOut, /check-app PASSED/);
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test('check-app.mjs passes against demo/index.html', () => {
+  const out = execFileSync(
+    process.execPath,
+    [path.join(rootDir, 'scripts/check-app.mjs'), path.join(rootDir, 'demo/index.html')],
+    { encoding: 'utf8' }
+  );
+  assert.match(out, /check-app PASSED/);
+});

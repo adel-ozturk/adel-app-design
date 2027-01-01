@@ -8,8 +8,8 @@ colors:
   accent-fill-dark: "#0974df"
   accent-hover-light: "#005ec4"
   accent-hover-dark: "#0761bd"
-  accent-text-light: "#0062ce"
-  accent-text-dark: "#56abff"
+  accent-text-light: "#0055b3"
+  accent-text-dark: "#78bfff"
   accent-soft-light: "#e8f2ff"
   canvas-grouped-light: "#f2f2f7"
   surface-cell-light: "#ffffff"
@@ -93,7 +93,7 @@ The aesthetic rejects decorative gradients, neon dark modes, generic SaaS drop s
 **Key Characteristics:**
 - **Two-Layer Material Discipline:** Liquid Glass only on chrome (`.rail`, `.topbar.is-scrolled`, `.tab-bar`); opaque cards and wells for all content.
 - **Single-Source Light/Dark Tokens:** Powered by CSS `light-dark()` + `color-scheme: light dark` in `tokens.css` — zero duplicated dark-mode blocks, automatic OS preference fallback even without JavaScript.
-- **Verified WCAG AA ≥ 4.5:1 Contrast:** Dedicated accessible ink/fill pairs verified in both Light and Dark themes via `scripts/check-contrast.mjs`.
+- **Verified WCAG AA Contrast:** Dedicated text/fill pairs (≥ 4.5:1) and non-text UI controls (≥ 3.0:1) verified in both Light and Dark themes via `scripts/check-contrast.mjs [path]`.
 - **Fluid, Interruptible Micro-Interactions:** Tactile press scale (`0.93–0.975`) with minimum hold duration, sliding segmented thumbs, scroll-aware glass topbar, and native `<dialog>` bottom-sheet swipe-to-dismiss with animated `Escape` and backdrop light-dismiss.
 - **Zero-Build Native Web:** Pure CSS custom properties, native `<dialog>`, native `[popover]`, `@starting-style`, and lightweight vanilla JS.
 
@@ -104,7 +104,7 @@ High-clarity iOS/macOS system neutrals paired with Apple System Blue (`#007aff` 
 ### Primary
 - **System Blue (`--accent`)**: `#007aff` (light) / `#0a84ff` (dark) — focus outlines, active icons, interactive indicators.
 - **Action Blue (`--accent-fill` / `--accent-hover`)**: `#0071ec` / `#005ec4` (light); `#0974df` / `#0761bd` (dark) — primary button fills & hovers with guaranteed ≥ 4.5:1 contrast against `--accent-ink` (`#ffffff`).
-- **Accessible Blue Ink (`--accent-text`)**: `#0062ce` (light) / `#56abff` (dark) — links, active tab labels, and tinted pill text.
+- **Accessible Blue Ink (`--accent-text`)**: `#0055b3` (light) / `#78bfff` (dark) — links, active tab labels, and secondary buttons inside `.well` and `.inline-confirm` (all ≥ 4.5:1, including hover).
 - **Blue Tint (`--accent-soft`)**: `#e8f2ff` (light) / `rgba(10, 132, 255, 0.18)` (dark) — selected chips, active tabs, callout fills.
 
 ### Semantic Status

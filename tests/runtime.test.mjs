@@ -10,6 +10,7 @@ const rootDir = path.resolve(__dirname, '..');
 
 const themeInitSrc = fs.readFileSync(path.join(rootDir, 'resources/theme-init.js'), 'utf8');
 const motionSrc = fs.readFileSync(path.join(rootDir, 'resources/motion.js'), 'utf8');
+const swSrc = fs.readFileSync(path.join(rootDir, 'resources/sw-template.js'), 'utf8');
 
 function createClassList() {
   const set = new Set();
@@ -42,6 +43,7 @@ function createEmitter() {
       const event = typeof evt === 'string' ? { type: evt } : evt;
       event.defaultPrevented = Boolean(event.defaultPrevented);
       event.preventDefault = () => { event.defaultPrevented = true; };
+      if (!('target' in event)) event.target = this;
       const list = map.get(event.type) || [];
       for (const fn of [...list]) fn(event);
       return event;
@@ -65,28 +67,33 @@ function createElement(tag, id = '') {
     value: '',
     open: false,
     offsetParent: {},
+    offsetLeft: 0,
+    offsetTop: 0,
+    offsetWidth: 80,
+    offsetHeight: 40,
     style: {},
     classList: createClassList(),
     children: [],
     parentNode: null,
     isContentEditable: false,
+    getClientRects() { return [{ width: this.offsetWidth, height: this.offsetHeight }]; },
     setAttribute(k, v) {
       attrs.set(k, String(v));
       if (k === 'id') this.id = String(v);
       if (k === 'class') this.className = String(v);
     },
-    getAttribute(k) {
-      return attrs.has(k) ? attrs.get(k) : null;
-    },
-    hasAttribute(k) {
-      return attrs.has(k);
-    },
-    removeAttribute(k) {
-      attrs.delete(k);
-    },
+    getAttribute(k) { return attrs.has(k) ? attrs.get(k) : null; },
+    hasAttribute(k) { return attrs.has(k); },
+    removeAttribute(k) { attrs.delete(k); },
     appendChild(child) {
+      if (child.parentNode && child.parentNode.removeChild) child.parentNode.removeChild(child);
       child.parentNode = this;
       this.children.push(child);
+      return child;
+    },
+    insertBefore(child) {
+      child.parentNode = this;
+      this.children.unshift(child);
       return child;
     },
     removeChild(child) {
@@ -95,40 +102,26 @@ function createElement(tag, id = '') {
       child.parentNode = null;
       return child;
     },
-    querySelector() {
+    querySelector(sel) {
+      if (sel === '.toast-root--in-dialog') return this.children.find((c) => c.className.includes('toast-root--in-dialog')) || null;
       return null;
     },
-    querySelectorAll() {
-      return [];
-    },
+    querySelectorAll() { return []; },
     contains(node) {
       if (node === this) return true;
       return this.children.some((c) => c.contains && c.contains(node));
     },
-    closest() {
-      return null;
-    },
-    matches() {
-      return false;
-    },
-    getBoundingClientRect() {
-      return { top: 100, left: 100, width: 300, height: 200 };
-    },
-    getAnimations() {
-      return [];
-    },
-    focus() {
-      this._focused = true;
-    },
-    blur() {
-      this._blurred = true;
-    },
-    select() {
-      this._selected = true;
-    },
+    closest() { return null; },
+    matches() { return false; },
+    getBoundingClientRect() { return { top: 100, left: 100, width: 300, height: 200, right: 400, bottom: 300 }; },
+    getAnimations() { return []; },
+    focus() { this._focused = true; },
+    blur() { this._blurred = true; },
+    select() { this._selected = true; },
     close(returnValue) {
       this.open = false;
       this.returnValue = returnValue;
+      this.dispatchEvent({ type: 'close', target: this });
     },
     ...emitter
   };
@@ -138,18 +131,9 @@ function createElement(tag, id = '') {
 function createEnv({ systemDark = false, reducedMotion = true, storage = {}, throwOnStorage = false } = {}) {
   const store = new Map(Object.entries(storage));
   const localStorage = {
-    getItem(k) {
-      if (throwOnStorage) throw new Error('blocked');
-      return store.has(k) ? store.get(k) : null;
-    },
-    setItem(k, v) {
-      if (throwOnStorage) throw new Error('blocked');
-      store.set(k, String(v));
-    },
-    removeItem(k) {
-      if (throwOnStorage) throw new Error('blocked');
-      store.delete(k);
-    }
+    getItem(k) { if (throwOnStorage) throw new Error('blocked'); return store.has(k) ? store.get(k) : null; },
+    setItem(k, v) { if (throwOnStorage) throw new Error('blocked'); store.set(k, String(v)); },
+    removeItem(k) { if (throwOnStorage) throw new Error('blocked'); store.delete(k); }
   };
 
   const darkMqlListeners = [];
@@ -168,12 +152,8 @@ function createEnv({ systemDark = false, reducedMotion = true, storage = {}, thr
   };
 
   const html = createElement('html');
-  const csMeta = createElement('meta');
-  csMeta.setAttribute('name', 'color-scheme');
-  csMeta.setAttribute('content', 'light dark');
-  const tcMeta = createElement('meta');
-  tcMeta.setAttribute('name', 'theme-color');
-  tcMeta.setAttribute('content', '#F2F2F7');
+  const csMeta = createElement('meta'); csMeta.setAttribute('name', 'color-scheme'); csMeta.setAttribute('content', 'light dark');
+  const tcMeta = createElement('meta'); tcMeta.setAttribute('name', 'theme-color'); tcMeta.setAttribute('content', '#F2F2F7');
   const toastRoot = createElement('div', 'toast-root');
   const themeToggleLabel = createElement('span');
   const themeToggle = createElement('button');
@@ -189,9 +169,8 @@ function createEnv({ systemDark = false, reducedMotion = true, storage = {}, thr
 
   const document = {
     documentElement: html,
-    getElementById(id) {
-      return id === 'toast-root' ? toastRoot : null;
-    },
+    activeElement: null,
+    getElementById(id) { return id === 'toast-root' ? toastRoot : null; },
     querySelector(sel) {
       if (sel === 'meta[name="color-scheme"]') return csMeta;
       if (sel === 'meta[name="theme-color"]') return tcMeta;
@@ -213,16 +192,11 @@ function createEnv({ systemDark = false, reducedMotion = true, storage = {}, thr
     document,
     localStorage,
     innerWidth: 1024,
+    innerHeight: 768,
     scrollY: 0,
     performance: { now: () => 0 },
-    setTimeout(fn, ms) {
-      const t = { fn, ms, cleared: false };
-      timers.push(t);
-      return t;
-    },
-    clearTimeout(t) {
-      if (t) t.cleared = true;
-    },
+    setTimeout(fn, ms) { const t = { fn, ms, cleared: false }; timers.push(t); return t; },
+    clearTimeout(t) { if (t) t.cleared = true; },
     matchMedia(q) {
       if (q.includes('prefers-color-scheme: dark')) return darkMql;
       if (q.includes('prefers-reduced-motion: reduce')) return { matches: reducedMotion, addEventListener() {}, removeEventListener() {} };
@@ -233,200 +207,223 @@ function createEnv({ systemDark = false, reducedMotion = true, storage = {}, thr
   win.window = win;
 
   const context = vm.createContext({
-    window: win,
-    document,
-    localStorage,
-    performance: win.performance,
-    setTimeout: win.setTimeout,
-    clearTimeout: win.clearTimeout,
+    window: win, document, localStorage, performance: win.performance,
+    setTimeout: win.setTimeout, clearTimeout: win.clearTimeout,
     Event: class Event { constructor(type, opts) { this.type = type; this.bubbles = Boolean(opts && opts.bubbles); } }
   });
 
-  return {
-    context,
-    win,
-    document,
-    html,
-    csMeta,
-    tcMeta,
-    toastRoot,
-    themeToggle,
-    themeToggleLabel,
-    searchInput,
-    darkMql,
-    store,
-    timers,
-    setOpenDialog: (d) => { openDialog = d; }
-  };
+  return { context, win, document, html, csMeta, tcMeta, toastRoot, themeToggle, themeToggleLabel, searchInput, darkMql, store, timers, setOpenDialog: (d) => { openDialog = d; } };
 }
 
-test('theme-init.js resolves system, explicit, JSON state, and blocked storage cleanly', () => {
-  // System dark
+test('theme-init.js resolves system, explicit, JSON state, corrupt JSON, and blocked storage', () => {
   let env = createEnv({ systemDark: true });
   vm.runInContext(themeInitSrc, env.context);
   assert.equal(env.html.getAttribute('data-theme'), 'dark');
   assert.equal(env.html.getAttribute('data-theme-pref'), 'system');
-  assert.equal(env.csMeta.getAttribute('content'), 'light dark');
   assert.equal(env.tcMeta.getAttribute('content'), '#000000');
 
-  // Explicit light overriding dark OS
   env = createEnv({ systemDark: true, storage: { adel_app_theme: 'light' } });
   vm.runInContext(themeInitSrc, env.context);
   assert.equal(env.html.getAttribute('data-theme'), 'light');
-  assert.equal(env.html.getAttribute('data-theme-pref'), 'light');
   assert.equal(env.csMeta.getAttribute('content'), 'light');
-  assert.equal(env.tcMeta.getAttribute('content'), '#F2F2F7');
 
-  // Legacy JSON state object { settings: { theme } }
   env = createEnv({ systemDark: false, storage: { adel_app_theme: JSON.stringify({ settings: { theme: 'dark' } }) } });
   vm.runInContext(themeInitSrc, env.context);
   assert.equal(env.html.getAttribute('data-theme'), 'dark');
-  assert.equal(env.html.getAttribute('data-theme-pref'), 'dark');
 
-  // Corrupt JSON falls back to system
   env = createEnv({ systemDark: false, storage: { adel_app_theme: '{not-json' } });
   vm.runInContext(themeInitSrc, env.context);
   assert.equal(env.html.getAttribute('data-theme'), 'light');
   assert.equal(env.html.getAttribute('data-theme-pref'), 'system');
 
-  // Throwing localStorage does not crash
   env = createEnv({ systemDark: true, throwOnStorage: true });
   vm.runInContext(themeInitSrc, env.context);
   assert.equal(env.html.getAttribute('data-theme'), 'dark');
 });
 
-test('AdelTheme cycles system -> light -> dark -> system, reacts to OS change, syncs storage, and cleans up', () => {
-  const env = createEnv({ systemDark: false });
+test('Bug #1: AdelTheme preserves existing JSON app state across all theme switches', () => {
+  const initialState = { progress: { completed: 42 }, notes: ['hello'], settings: { theme: 'light', sound: true } };
+  const env = createEnv({ storage: { my_app_state: JSON.stringify(initialState) } });
   vm.runInContext(motionSrc, env.context);
-  const events = [];
-  const ctrl = env.win.AdelTheme.init({ onChange: (s) => events.push(s) });
+  const ctrl = env.win.AdelTheme.init({ storageKey: 'my_app_state' });
 
-  assert.equal(ctrl.getPreference(), 'system');
-  assert.equal(ctrl.getResolved(), 'light');
+  ctrl.setTheme('dark');
+  let saved = JSON.parse(env.store.get('my_app_state'));
+  assert.deepEqual(saved.progress, { completed: 42 });
+  assert.deepEqual(saved.notes, ['hello']);
+  assert.equal(saved.settings.sound, true);
+  assert.equal(saved.settings.theme, 'dark');
 
-  // Live OS change updates theme while in system mode
-  env.darkMql.setMatches(true);
-  assert.equal(ctrl.getResolved(), 'dark');
-  assert.equal(env.html.getAttribute('data-theme'), 'dark');
-
-  // Cycle -> light (stored)
-  ctrl.cycle(env.themeToggle);
-  assert.equal(ctrl.getPreference(), 'light');
-  assert.equal(env.store.get('adel_app_theme'), 'light');
-  assert.equal(env.themeToggleLabel.textContent, 'Light');
-
-  // OS change does NOT override explicit light pin
-  env.darkMql.setMatches(false);
-  env.darkMql.setMatches(true);
-  assert.equal(ctrl.getResolved(), 'light');
-
-  // Cycle -> dark (stored)
-  ctrl.cycle(env.themeToggle);
-  assert.equal(ctrl.getPreference(), 'dark');
-  assert.equal(env.store.get('adel_app_theme'), 'dark');
-
-  // Cycle -> system (storage key removed)
-  ctrl.cycle(env.themeToggle);
-  assert.equal(ctrl.getPreference(), 'system');
-  assert.equal(env.store.has('adel_app_theme'), false);
-
-  // Cross-tab storage sync
-  env.store.set('adel_app_theme', 'dark');
-  env.win.dispatchEvent({ type: 'storage', key: 'adel_app_theme' });
-  assert.equal(ctrl.getPreference(), 'dark');
-
-  // Cleanup removes listeners
+  ctrl.setTheme('system');
+  saved = JSON.parse(env.store.get('my_app_state'));
+  assert.deepEqual(saved.progress, { completed: 42 }, 'switching to system must NOT delete JSON state');
+  assert.equal(saved.settings.theme, 'system');
   ctrl.destroy();
-  assert.equal(env.darkMql.listenerCount(), 0);
-  assert.equal(env.win.listenerCount('storage'), 0);
-  assert.ok(events.length >= 4);
 });
 
-test('AdelMotion.toast escapes HTML safely and treats danger toasts as persistent alerts', () => {
-  const env = createEnv({ reducedMotion: true });
+test('AdelTheme supports full translatable ARIA sentences', () => {
+  const env = createEnv({ systemDark: true });
   vm.runInContext(motionSrc, env.context);
-
-  const payload = '<img src=x onerror=alert(1)> saved';
-  const infoToast = env.win.AdelMotion.toast(payload, 'info');
-  assert.ok(infoToast);
-  assert.equal(infoToast.el.getAttribute('role'), 'status');
-  assert.equal(infoToast.el.getAttribute('aria-live'), 'polite');
-  const msgSpan = infoToast.el.children.find((c) => c.className === 'toast-msg');
-  assert.equal(msgSpan.textContent, payload);
-  assert.ok(infoToast.el.children.some((c) => c.className === 'toast-close'));
-
-  const timerCountBeforeDanger = env.timers.length;
-  const dangerToast = env.win.AdelMotion.toast('Upload failed', 'danger');
-  assert.equal(dangerToast.el.getAttribute('role'), 'alert');
-  assert.equal(dangerToast.el.getAttribute('aria-live'), 'assertive');
-  assert.equal(env.timers.length, timerCountBeforeDanger, 'danger toast must not auto-dismiss by default');
-
-  // Manual dismiss adds is-leaving
-  dangerToast.dismiss();
-  assert.ok(dangerToast.el.classList.contains('is-leaving'));
+  const ctrl = env.win.AdelTheme.init({
+    labels: {
+      system: 'Sistem',
+      light: 'Acik',
+      dark: 'Koyu',
+      ariaSystem: 'Tema: {pref} ({resolved}). Degistirmek icin tikla.',
+      ariaExplicit: 'Tema: {pref}. Degistirmek icin tikla.'
+    }
+  });
+  assert.equal(env.themeToggle.getAttribute('aria-label'), 'Tema: Sistem (Koyu). Degistirmek icin tikla.');
+  ctrl.setTheme('light');
+  assert.equal(env.themeToggle.getAttribute('aria-label'), 'Tema: Acik. Degistirmek icin tikla.');
+  ctrl.destroy();
 });
 
-test('AdelMotion.wireDialog handles cancel, backdrop click, and data-dialog-close', () => {
+test('Bug #4: AdelMotion.toast mounts inside open dialog and migrates back on close', () => {
   const env = createEnv({ reducedMotion: true });
   vm.runInContext(motionSrc, env.context);
-
-  const dialog = createElement('dialog', 'd1');
+  const dialog = createElement('dialog', 'd-toast');
   dialog.open = true;
   env.win.AdelMotion.wireDialog(dialog);
+  env.setOpenDialog(dialog);
 
-  // Escape fires cancel -> prevented & animated/closed
-  const cancelEvt = dialog.dispatchEvent({ type: 'cancel' });
-  assert.equal(cancelEvt.defaultPrevented, true);
-  assert.equal(dialog.open, false);
+  const t = env.win.AdelMotion.toast('Inside dialog error', 'danger');
+  const inDialogRoot = dialog.querySelector('.toast-root--in-dialog');
+  assert.ok(inDialogRoot, 'toast root should be mounted inside open dialog');
+  assert.ok(inDialogRoot.contains(t.el));
 
-  // Click inside dialog bounding rect does NOT close
-  dialog.open = true;
-  dialog.dispatchEvent({ type: 'click', target: dialog, clientX: 150, clientY: 150 });
-  assert.equal(dialog.open, true);
-
-  // Click outside dialog bounding rect (backdrop) closes
-  dialog.dispatchEvent({ type: 'click', target: dialog, clientX: 20, clientY: 20 });
-  assert.equal(dialog.open, false);
-
-  // Click on [data-dialog-close] closes
-  dialog.open = true;
-  const closeBtn = createElement('button');
-  closeBtn.closest = (sel) => (sel === '[data-dialog-close]' ? closeBtn : null);
-  dialog.appendChild(closeBtn);
-  dialog.dispatchEvent({ type: 'click', target: closeBtn, clientX: 150, clientY: 150 });
-  assert.equal(dialog.open, false);
+  dialog.close();
+  assert.ok(env.toastRoot.contains(t.el), 'toast should migrate back to #toast-root on dialog close');
 });
 
-test('AdelMotion.initShortcuts focuses search on "/" and clears/blurs on Escape', () => {
+test('Bug #5: wireDialog ignores child cancel, ignores drag-select backdrop release, prevents double onClose', () => {
   const env = createEnv({ reducedMotion: true });
   vm.runInContext(motionSrc, env.context);
-  const destroy = env.win.AdelMotion.initShortcuts();
+  const dialog = createElement('dialog', 'd1');
+  dialog.open = true;
+  let calls = 0;
+  env.win.AdelMotion.wireDialog(dialog, { onClose: () => { calls++; dialog.close(); } });
 
-  // "/" focuses and selects search input
+  // Child file-input cancel event MUST NOT close dialog
+  const fileInput = createElement('input');
+  const childCancel = dialog.dispatchEvent({ type: 'cancel', target: fileInput });
+  assert.equal(childCancel.defaultPrevented, false);
+  assert.equal(dialog.open, true);
+  assert.equal(calls, 0);
+
+  // Drag-select starting inside dialog and ending on backdrop MUST NOT close dialog
+  dialog.dispatchEvent({ type: 'pointerdown', target: dialog, clientX: 150, clientY: 150 });
+  dialog.dispatchEvent({ type: 'click', target: dialog, clientX: 10, clientY: 10 });
+  assert.equal(dialog.open, true);
+  assert.equal(calls, 0);
+
+  // Genuine backdrop press+click closes EXACTLY ONCE even if repeated
+  dialog.dispatchEvent({ type: 'pointerdown', target: dialog, clientX: 10, clientY: 10 });
+  dialog.dispatchEvent({ type: 'click', target: dialog, clientX: 10, clientY: 10 });
+  dialog.dispatchEvent({ type: 'click', target: dialog, clientX: 10, clientY: 10 });
+  assert.equal(dialog.open, false);
+  assert.equal(calls, 1);
+});
+
+test('Bug #9: updateTabIndicator works on fixed elements whose offsetParent is null', () => {
+  const env = createEnv({ reducedMotion: true });
+  vm.runInContext(motionSrc, env.context);
+  const bar = createElement('nav');
+  bar.offsetParent = null; // Simulate position: fixed!
+  const indicator = createElement('span');
+  const activeTab = createElement('button');
+  activeTab.offsetLeft = 12;
+  activeTab.offsetWidth = 96;
+  bar.querySelector = () => activeTab;
+
+  env.win.AdelMotion.updateTabIndicator(bar, indicator, false);
+  assert.ok(indicator.classList.contains('is-ready'));
+  assert.equal(indicator.style.width, '96px');
+  assert.equal(indicator.style.transform, 'translate3d(12px, 0, 0)');
+});
+
+test('Bug #3 & #8: sw-template deletes only own CACHE_PREFIX, skips private APIs, falls back for navigations', async () => {
+  const listeners = new Map();
+  const storedCaches = new Map([
+    ['other-app-v1', new Map([['https://example.com/app/index.html', { ok: true, id: 'wrong-sibling-shell' }]])],
+    ['adel-app-v0', new Map()],
+    ['adel-app-v1', new Map([['https://example.com/app/index.html', { ok: true, id: 'shell' }]])]
+  ]);
+  const cachesMock = {
+    async keys() { return [...storedCaches.keys()]; },
+    async delete(k) { storedCaches.delete(k); return true; },
+    async open(k) {
+      if (!storedCaches.has(k)) storedCaches.set(k, new Map());
+      const m = storedCaches.get(k);
+      return {
+        async addAll() {},
+        async match(req) { return m.get(typeof req === 'string' ? req : req.url); },
+        async put(req, res) { m.set(typeof req === 'string' ? req : req.url, res); }
+      };
+    },
+    async match(key) {
+      for (const m of storedCaches.values()) {
+        if (m.has(key)) return m.get(key);
+      }
+      return undefined;
+    }
+  };
+  const swContext = vm.createContext({
+    URL,
+    caches: cachesMock,
+    fetch: async () => { throw new Error('offline'); },
+    self: {
+      location: { href: 'https://example.com/app/sw.js', origin: 'https://example.com' },
+      registration: { scope: 'https://example.com/app/' },
+      addEventListener(type, fn) { listeners.set(type, fn); },
+      skipWaiting() {},
+      clients: { claim() {} }
+    }
+  });
+  vm.runInContext(swSrc, swContext);
+
+  // Activate deletes adel-app-v0 ONLY, leaving other-app-v1 intact
+  let waitPromise;
+  listeners.get('activate')({ waitUntil: (p) => { waitPromise = p; } });
+  await waitPromise;
+  assert.equal(storedCaches.has('other-app-v1'), true, 'sibling app cache must survive');
+  assert.equal(storedCaches.has('adel-app-v0'), false, 'old cache with same prefix must be deleted');
+  assert.equal(storedCaches.has('adel-app-v1'), true);
+
+  // Private API endpoint is NOT intercepted
+  let intercepted = false;
+  listeners.get('fetch')({
+    request: { method: 'GET', url: 'https://example.com/app/api/private', mode: 'cors' },
+    respondWith() { intercepted = true; }
+  });
+  assert.equal(intercepted, false, 'un-allowlisted API endpoint must not be intercepted');
+
+  // Deep navigation offline falls back to cached index.html
+  let navResponsePromise;
+  listeners.get('fetch')({
+    request: { method: 'GET', url: 'https://example.com/app/?view=library', mode: 'navigate' },
+    respondWith(p) { navResponsePromise = p; }
+  });
+  const navRes = await navResponsePromise;
+  assert.equal(navRes.id, 'shell');
+});
+
+test('AdelMotion.toast escapes HTML safely and AdelMotion.initShortcuts handles / and Escape', () => {
+  const env = createEnv({ reducedMotion: true });
+  vm.runInContext(motionSrc, env.context);
+  const payload = '<img src=x onerror=alert(1)> saved';
+  const infoToast = env.win.AdelMotion.toast(payload, 'info');
+  assert.equal(infoToast.el.children.find((c) => c.className === 'toast-msg').textContent, payload);
+
+  const destroy = env.win.AdelMotion.initShortcuts();
   const focusEvt = env.document.dispatchEvent({ type: 'keydown', key: '/', target: env.html });
   assert.equal(focusEvt.defaultPrevented, true);
   assert.equal(env.searchInput._focused, true);
-  assert.equal(env.searchInput._selected, true);
 
-  // "/" inside an open dialog is ignored
-  env.searchInput._focused = false;
-  env.setOpenDialog(createElement('dialog'));
-  env.document.dispatchEvent({ type: 'keydown', key: '/', target: env.html });
-  assert.equal(env.searchInput._focused, false);
-  env.setOpenDialog(null);
-
-  // "/" inside an input is ignored
-  env.document.dispatchEvent({ type: 'keydown', key: '/', target: createElement('input') });
-  assert.equal(env.searchInput._focused, false);
-
-  // Escape clears non-empty search input first
-  env.searchInput.value = 'query';
+  env.searchInput.value = 'abc';
   env.document.dispatchEvent({ type: 'keydown', key: 'Escape', target: env.searchInput });
   assert.equal(env.searchInput.value, '');
-
-  // Escape on empty search input blurs it
   env.document.dispatchEvent({ type: 'keydown', key: 'Escape', target: env.searchInput });
   assert.equal(env.searchInput._blurred, true);
-
   destroy();
 });

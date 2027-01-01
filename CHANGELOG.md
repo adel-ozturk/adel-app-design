@@ -3,27 +3,52 @@
 All notable changes to `adel-app-design` are documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [1.3.0] - 2027-01-01
+
+### Added
+- **React integration guide** (`references/react.md`) with copy-ready `useTheme`, `SegmentedControl`, and `AppShell` components (including `More` bottom-sheet overflow for `> 5` sections).
+- **Single-file bundler** (`scripts/bundle-single-file.mjs`) producing standalone shareable HTML builds (`--no-sw`).
+- **Eval suite** (`evals/evals.json`) covering 5 trigger scenarios and 1 negative exclusion (slide decks).
+
+## [1.2.0] - 2027-01-01
+
+### Added
+- **App patterns guide** (`references/patterns.md`): learning trainer (question card, flashcard, results), dashboard (light/dark chart colors, sortable table, loading/empty/error trio), settings/backup/destructive confirm, master-detail, welcome card, and `> 5`-section navigation overflow.
+- **PWA files & guide** (`resources/app.css`, `resources/manifest.webmanifest`, `resources/offline.html`, `resources/icons/`, `references/pwa.md`) with explicit minimum browser matrix (Chrome/Edge 123+, Firefox 120+, Safari 17.5+).
+
+## [1.1.0] - 2027-01-01
+
+### Added
+- **Component guide** (`references/components.md`) documenting every CSS class in `shell.css` and `optional-widgets.css`, plus approved MIT inline SVG icons.
+- **Scaffold & app checker scripts** (`scripts/create-app.mjs`, `scripts/check-app.mjs`).
+- **Rewritten `SKILL.md`** as a 5-step operational workflow with updated trigger description, "(if installed)" companion skill notes, and Claude Code + Antigravity install instructions in `README.md`.
+- **New components:** form validation error (`.is-invalid` / `.field-error`) and `.code-block` using `--code-*` tokens.
+
+## [1.0.2] - 2027-01-01
+
+### Fixed
+- **Non-text control contrast (WCAG 1.4.11 >= 3:1):** added `--switch-on`, darkened `--switch-off`, and added `--control-border` for checkboxes/radios.
+- **Dark secondary button contrast:** brightened dark `--accent-text` to `#78bfff` and light to `#0055b3` so secondary buttons pass >= 4.5:1 inside `.well` and `.inline-confirm` (including hover).
+- **Dynamic contrast checker:** `scripts/check-contrast.mjs` now accepts an optional `tokens.css` file path and checks all 74 Light & Dark text + UI control pairs.
+- **Accessible filters, menus & tables:** filter segmented controls use `role="group"` + `aria-pressed`; `role="tablist"` supports arrow keys; `.popover-menu` supports arrow/Home/End/Escape keys; `.table-wrap` supports keyboard scrolling with focus-visible outline.
+- **Translatable theme ARIA labels:** added `labels.ariaSystem`, `labels.ariaExplicit`, and `formatAria` on `AdelTheme.init()`.
+- **Skeleton animation:** replaced horizontal marquee shimmer with a subtle opacity pulse (`skeleton-pulse`).
+
+## [1.0.1] - 2027-01-01
+
+### Fixed (All 10 Real-Browser Audit Bugs)
+1. **Theme saves no longer wipe JSON app state** — `AdelTheme` updates only `settings.theme` when `localStorage` contains a JSON object.
+2. **Button variant hover & press contrast** — added explicit hover/press tokens and rules for `.btn--ok`, `.btn--danger`, and `.btn--destructive`.
+3. **Multi-app-safe Service Worker** — `sw-template.js` deletes only caches matching `CACHE_PREFIX` and caches only `ALLOWLIST_PATHS` static files (never private API responses).
+4. **Toasts inside open dialogs** — `AdelMotion.toast()` automatically mounts inside `.toast-root--in-dialog` when a `<dialog open>` is visible and moves remaining toasts back on close.
+5. **Accident-proof dialogs** — ignores child `cancel` events (e.g. file picker), requires `pointerdown` + `click` on backdrop before closing, and guards against double `onClose` calls.
+6. **Anchored popover menus** — `AdelMotion.initPopovers()` positions `[popover].popover-menu` next to its trigger and flips near viewport edges.
+7. **Working template navigation & URL sync** — added `AdelMotion.initNav()` (with `?view=`/`#` history support) and `AdelMotion.initSegmented()`.
+8. **Offline deep links & starter `app.css`** — `sw-template.js` falls back to cached `index.html` / `offline.html` for navigation requests; shipped `resources/app.css`.
+9. **Fixed mobile tab bar indicator** — switched visibility checks from `offsetParent` to `getClientRects().length > 0`.
+10. **iOS Safari input zoom prevention** — inputs use `16px` font size on touch devices / narrow viewports.
+
 ## [1.0.0] - 2026-12-31
 
 ### Added
-- **Interactive integration demo** (`demo/index.html`) exercising the full shell, optional focus timer widget, KPI cards, table filtering, form controls, loading states, native `[popover]` menu, native `<dialog>` bottom sheet, and XSS-safe toasts together.
-- **Public API reference** (`references/API.md`) documenting `theme-init.js`, `window.AdelTheme`, `window.AdelMotion`, and `sw-template.js`.
-- **Offline-first Service Worker template** (`resources/sw-template.js`) linked to the PWA workflow.
-- **Copy-ready starter blueprint** (`resources/shell-template.html`) with exact shell DOM, ARIA landmarks, and startup wiring.
-- **Optional sidebar widget stylesheet** (`resources/optional-widgets.css`) isolating `.rail-timer` from core `shell.css`.
-- **Automated contrast checker** (`scripts/check-contrast.mjs`) asserting 46 Light & Dark WCAG AA pairs.
-- **Zero-dependency test suite & CI** (`package.json`, `tests/tokens-and-css.test.mjs`, `tests/runtime.test.mjs`, `.github/workflows/ci.yml`).
-- **UI primitives:** toggle switch (`.switch-row`/`.switch`), accessible checkbox & radio (with `:indeterminate` and `forced-colors`), `.skeleton`/`.spinner`, and native `[popover]` dropdown menus (`.popover-menu`).
-- **Runtime helpers:** `window.AdelTheme.init()` (3-way cycle, `localStorage`, live OS `matchMedia` listener, cross-tab `storage` sync) and `AdelMotion.initShortcuts()` (`/` search focus + `Escape` clear/blur).
-
-### Fixed
-- Expanded hit targets to **44×44px minimum** via invisible `::after` pseudo-elements on compact visual controls (`.btn--sm`, `.btn--xs`, `.chip`, `.toast-close`, `.topbar-icon-btn`, `.theme-toggle`, `.rail-timer-btn`, `.rail-mode-btn`) and `min-height: 44px` on `.menu-item` under `@media (pointer: coarse)`.
-- Made `prefers-reduced-transparency: reduce` and `@supports not (backdrop-filter)` cascade-safe by overriding `--glass-bg` and `--glass-blur` tokens in `tokens.css`.
-- Added opaque `--bg-cell` backing to dark-mode semantic toasts (`linear-gradient(..., ...), var(--bg-cell)`).
-- Fixed dark-mode `--accent-hover` contrast (`#0761bd`, `6.08:1`) and `--label-2` neutral badge contrast in `.well` / `--bg-grouped` (`4.84:1` light, `5.75:1–8.32:1` dark).
-- Eliminated `innerHTML` usage in `AdelMotion.toast()` (uses `textContent` + `createElementNS` exclusively), added close button, hover/focus timer pause, and persistent `role="alert"` for `danger` toasts.
-- Fixed mobile bottom-sheet swipe-dismiss snap-back, dynamic exit timing via `getAnimations()`/`transitionend`, and wired `Escape`/backdrop light-dismiss via `AdelMotion.wireDialog()`.
-- Removed non-passive document `touchmove` hijacker (`initMobileRubberBand`) and dead code (`pulsePopClass`, `.is-popping`, `data-seg-variant`).
-- Deduplicated `tokens.css` using CSS `light-dark()` + `color-scheme` and standardized default `STORAGE_KEY` to `'adel_app_theme'`.
-- Added responsive `--border-width` (`1px` at 1x displays, `0.5px` at `≥ 2dppx` HiDPI).
-- De-domained core classes (`.readiness-metric` → `.kpi-card`, `.rail-sync-btn` → `.rail-footer-btn`, `.sync-dot` → `.status-dot`, `.topbar-icon-btn--sync` → `.topbar-icon-btn--mobile`).
+- Initial versioned release with `tokens.css`, `shell.css`, `optional-widgets.css`, `motion.js`, `theme-init.js`, `shell-template.html`, `sw-template.js`, `demo/index.html`, `references/DESIGN.md`, `references/API.md`, `scripts/check-contrast.mjs`, `tests/`, and GitHub Actions CI.
