@@ -23,6 +23,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Sem
 15. **Working backup, restore & delete (`resources/backup.js`, `resources/shell-template.html`):** replaced the no-op export toast with `AdelBackup.create({ stateKey, schema })`, strict JSON/app/schema/object validation, Import JSON button (with `:has(> input:focus-visible)` ring), and `deleteAll()`.
 
 ### Added & Changed
+- **Input border contrast (`resources/tokens.css`, `resources/shell.css`, `scripts/check-contrast.mjs`):** added a soft 3:1 `--input-border` token (light `3.19:1` / `3.06:1`, dark `3.29:1` / `3.11:1`) on `background: var(--bg-cell)` and expanded `check-contrast.mjs` to 78 checks.
+- **First-letter app icons (`scripts/_icons.mjs`, `scripts/create-app.mjs`):** dynamically generates app-specific SVG (`icon.svg` + `.brand-svg`) and anti-aliased RGBA PNGs (`icon-192.png`, `icon-512.png`, `icon-maskable-512.png`) with zero external dependencies.
+- **German default language (`--lang de|en`):** `create-app.mjs` now scaffolds apps in German by default (with `--lang en` for English), adds optional `messages` localization to `AdelBackup.create()`, and adds `lang = 'de'` prop to React `AppShell`.
 - Added keyboard-tested vanilla JS scripts to all 5 interactive patterns in `references/patterns.md` (quiz, flashcards, sortable table, delete-all, More tab) and `tests/patterns.test.mjs`.
 - Added `tests/regression-1.4.test.mjs` covering S1–S15.
 - Fixed accessibility labels/contrast/keyboard focus in `demo/index.html`, `references/components.md`, and `references/patterns.md`.

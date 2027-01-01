@@ -11,7 +11,7 @@ const NAV_ITEMS = [
 export default function App() {
   const [view, setView] = useState('overview');
   return (
-    <AppShell brand={'__APP_NAME__'} navItems={NAV_ITEMS} activeId={view} onSelect={setView} storageKey="__THEME_KEY__">
+    <AppShell brand={'__APP_NAME__'} navItems={NAV_ITEMS} activeId={view} onSelect={setView} storageKey="__THEME_KEY__" lang="__APP_LANG__">
       <section className="sheet">
         <h2>{NAV_ITEMS.find((item) => item.id === view).label}</h2>
         <p className="sheet-subtitle">Replace this section with your own content.</p>

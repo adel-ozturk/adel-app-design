@@ -41,6 +41,7 @@ Instead of copying long code blocks out of docs, link or copy directly from the 
 | `activeId` | Yes | Currently selected item `id`. |
 | `onSelect` | Yes | Callback receiving the newly selected item `id`. |
 | `storageKey` | No | `localStorage` key passed to `useTheme()` (e.g. `my_react_app_theme`). Defaults to `'adel_app_theme'`. |
+| `lang` | No | UI language for shell chrome (`'de'` default, `'en'` secondary). |
 | `children` | Yes | Active view content rendered inside `<main id="main-canvas">`. |
 
 - **Optional `item.icon`:** Pass a React node (e.g. an inline 24×24 stroke SVG with `className="icon"`) on each `navItems` entry to show icons in both `.rail-item` and `.tab-item`.

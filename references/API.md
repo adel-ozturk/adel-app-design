@@ -110,8 +110,9 @@ Renders plain text safely (`textContent` + `createElementNS`, **never** `innerHT
 
 Real JSON export, validated import, and delete helper scoped to a single app's `stateKey`:
 
-### `AdelBackup.create({ stateKey, schema = 1 })`
+### `AdelBackup.create({ stateKey, schema = 1, messages? })`
 Returns `{ exportBackup, importBackup, deleteAll }`:
+- `messages` (optional): localize validation error strings with `{ invalidJson, wrongApp, newerSchema, emptyData }` (defaults to English; `create-app.mjs --lang de` passes German messages).
 - **`exportBackup()`** — Downloads `<stateKey>-YYYY-MM-DD.json` containing `{ app: stateKey, schema, exportedAt, data }` from `localStorage.getItem(stateKey)`.
 - **`importBackup(file)`** — Returns a Promise that validates JSON syntax, matching `payload.app === stateKey`, integer `payload.schema <= schema`, and non-array object `payload.data`. Rejects with a user-facing `Error` message and leaves existing data completely untouched if any check fails.
 - **`deleteAll()`** — Removes `stateKey` from `localStorage` (leaves `<slug>_theme` untouched).

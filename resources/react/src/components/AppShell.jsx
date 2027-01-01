@@ -1,9 +1,31 @@
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTheme } from '../hooks/useTheme.js';
 
-const THEME_LABELS = { system: 'System', light: 'Light', dark: 'Dark' };
+const COPY = {
+  de: {
+    skip: 'Zum Inhalt springen',
+    primaryNav: 'Hauptnavigation',
+    themes: { system: 'System', light: 'Hell', dark: 'Dunkel' },
+    ariaSystem: (resolved) => `Design: System (${resolved === 'dark' ? 'Dunkel' : 'Hell'}). Zum Wechseln tippen.`,
+    ariaExplicit: (label) => `Design: ${label}. Zum Wechseln tippen.`,
+    more: 'Mehr',
+    moreTitle: 'Weitere Bereiche',
+    close: 'Schließen'
+  },
+  en: {
+    skip: 'Skip to content',
+    primaryNav: 'Primary navigation',
+    themes: { system: 'System', light: 'Light', dark: 'Dark' },
+    ariaSystem: (resolved) => `Theme: System (${resolved}). Click to switch.`,
+    ariaExplicit: (label) => `Theme: ${label}. Click to switch.`,
+    more: 'More',
+    moreTitle: 'More sections',
+    close: 'Close'
+  }
+};
 
-export function AppShell({ brand, navItems, activeId, onSelect, storageKey, children }) {
+export function AppShell({ brand, navItems, activeId, onSelect, storageKey, lang = 'de', children }) {
+  const copy = lang === 'en' ? COPY.en : COPY.de;
   const { preference, resolved, cycle } = useTheme(storageKey);
   const [scrolled, setScrolled] = useState(false);
   const moreDialogRef = useRef(null);
@@ -53,14 +75,14 @@ export function AppShell({ brand, navItems, activeId, onSelect, storageKey, chil
 
   const themeAria =
     preference === 'system'
-      ? `Theme: System (${resolved}). Click to switch.`
-      : `Theme: ${THEME_LABELS[preference]}. Click to switch.`;
+      ? copy.ariaSystem(resolved)
+      : copy.ariaExplicit(copy.themes[preference]);
 
   return (
     <div className="app-shell">
-      <a className="skip-link" href="#main-canvas">Skip to content</a>
+      <a className="skip-link" href="#main-canvas">{copy.skip}</a>
 
-      <aside className="rail glass" aria-label="Primary navigation">
+      <aside className="rail glass" aria-label={copy.primaryNav}>
         <div className="rail-brand">
           <div className="rail-brand-text">
             <span className="rail-brand-title">{brand}</span>
@@ -99,14 +121,14 @@ export function AppShell({ brand, navItems, activeId, onSelect, storageKey, chil
               <svg className="icon icon--sm icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
               </svg>
-              <span className="theme-toggle-label">{THEME_LABELS[preference]}</span>
+              <span className="theme-toggle-label">{copy.themes[preference]}</span>
             </button>
           </div>
         </header>
         <main id="main-canvas" className="main-canvas" tabIndex={-1}>{children}</main>
       </div>
 
-      <nav ref={barRef} className="tab-bar glass" aria-label="Primary navigation">
+      <nav ref={barRef} className="tab-bar glass" aria-label={copy.primaryNav}>
         {indicator && (
           <span
             className="tab-bar-indicator is-ready"
@@ -140,7 +162,7 @@ export function AppShell({ brand, navItems, activeId, onSelect, storageKey, chil
                 <circle cx="5" cy="12" r="1.75" /><circle cx="12" cy="12" r="1.75" /><circle cx="19" cy="12" r="1.75" />
               </svg>
             </span>
-            <span className="tab-label">More</span>
+            <span className="tab-label">{copy.more}</span>
           </button>
         )}
       </nav>
@@ -150,7 +172,7 @@ export function AppShell({ brand, navItems, activeId, onSelect, storageKey, chil
           ref={moreDialogRef}
           className="modal-dialog"
           closedby="any"
-          aria-label="More sections"
+          aria-label={copy.moreTitle}
           onPointerDown={(e) => {
             pointerDownOnBackdrop.current = e.target === moreDialogRef.current && isOutsideDialog(moreDialogRef.current, e.clientX, e.clientY);
           }}
@@ -163,8 +185,8 @@ export function AppShell({ brand, navItems, activeId, onSelect, storageKey, chil
           }}
         >
           <div className="modal-header">
-            <h2 className="modal-title">More</h2>
-            <button type="button" className="icon-btn" onClick={() => moreDialogRef.current?.close()} aria-label="Close">×</button>
+            <h2 className="modal-title">{copy.more}</h2>
+            <button type="button" className="icon-btn" onClick={() => moreDialogRef.current?.close()} aria-label={copy.close}>×</button>
           </div>
           <div className="modal-body">
             <div className="ios-list">

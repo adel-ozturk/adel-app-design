@@ -22,11 +22,11 @@ New-Item -ItemType Junction -Path "$env:USERPROFILE\.claude\skills\adel-app-desi
 ### Scaffold a New App
 
 ```powershell
-# Multi-file PWA (default)
+# Multi-file PWA (default, German; add --lang en for English)
 node scripts/create-app.mjs C:\Dev\my-app --name "My App" --mode multi
 
-# Single shareable HTML file
-node scripts/create-app.mjs C:\Dev\my-tracker --name "Habit Tracker" --mode single
+# Single shareable HTML file in English
+node scripts/create-app.mjs C:\Dev\my-tracker --name "Habit Tracker" --mode single --lang en
 
 # React / Vite starter shell
 node scripts/create-app.mjs C:\Dev\my-react-app --name "My React App" --mode react

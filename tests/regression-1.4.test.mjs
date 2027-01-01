@@ -184,7 +184,10 @@ test('S13 bundler refuses incomplete bundles and keeps module scripts', () => {
 test('S14 check-app opens every view', () => {
   scaffold('hidden', 'Hidden');
   const file = path.join(tmp, 'hidden', 'index.html');
-  fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace('<h2>Library</h2>', '$&<div style="width:1600px">wide</div>'));
+  const before = fs.readFileSync(file, 'utf8');
+  const after = before.replace(/(<h2>(?:Library|Bibliothek)<\/h2>)/, '$1<div style="width:1600px">wide</div>');
+  assert.notEqual(after, before, 'failed to inject wide element into library view');
+  fs.writeFileSync(file, after);
   run('sync-precache.mjs', path.join(tmp, 'hidden'));
   const r = run('check-app.mjs', path.join(tmp, 'hidden'));
   assert.notEqual(r.code, 0);

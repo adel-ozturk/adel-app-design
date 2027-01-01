@@ -33,7 +33,7 @@ Run the scaffold script so `theme-init.js` is injected from its single source, `
 node "<skill-dir>/scripts/create-app.mjs" "<target-dir>" --name "<App Name>" --mode multi
 ```
 
-*(Pass `--mode single` or `--mode react` when appropriate. Names without Latin letters need `--slug <slug>`.)*
+*(Pass `--mode single` or `--mode react` when appropriate, and `--lang en` for English — default is German `--lang de` with automatic first-letter app icons. Names without Latin letters need `--slug <slug>`.)*
 
 The script stops without writing anything if files already exist. Use `--skip-existing` to add only what is missing. Use `--force` only when the user agreed to replace their files.
 

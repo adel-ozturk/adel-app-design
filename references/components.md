@@ -195,7 +195,7 @@ Add `.segmented--full` for equal-width mobile segments. For true tab-panel switc
 
 ## Forms & Validation
 
-All inputs use `44px` min-height and switch to `16px` font size on touch devices to prevent iOS Safari zoom.
+All inputs use `44px` min-height, `--input-border` (`>= 3:1` WCAG 1.4.11 contrast on both `--bg-cell` and `.well`), `background: var(--bg-cell)`, and switch to `16px` font size on touch devices to prevent iOS Safari zoom.
 
 ```html
 <div class="field">

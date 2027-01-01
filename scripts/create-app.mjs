@@ -5,7 +5,7 @@
  * unique STORAGE_KEY and CACHE_PREFIX per app.
  *
  * Usage:
- *   node scripts/create-app.mjs <target-dir> --name "My App" [--mode multi|single|react] [--slug my-app]
+ *   node scripts/create-app.mjs <target-dir> --name "My App" [--mode multi|single|react] [--lang de|en] [--slug my-app]
  */
 
 import fs from 'node:fs';
@@ -20,11 +20,12 @@ const repoRoot = path.resolve(__dirname, '..');
 const resDir = path.join(repoRoot, 'resources');
 
 function parseArgs(argv) {
-  const out = { target: '', name: 'Adel App', mode: 'multi', slug: '', force: false, skipExisting: false };
+  const out = { target: '', name: 'Adel App', mode: 'multi', lang: 'de', slug: '', force: false, skipExisting: false };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--name' && argv[i + 1]) out.name = argv[++i];
     else if (a === '--mode' && argv[i + 1]) out.mode = argv[++i];
+    else if (a === '--lang' && argv[i + 1]) out.lang = argv[++i];
     else if (a === '--slug' && argv[i + 1]) out.slug = argv[++i];
     else if (a === '--force') out.force = true;
     else if (a === '--skip-existing') out.skipExisting = true;
@@ -35,11 +36,15 @@ function parseArgs(argv) {
 
 const opts = parseArgs(process.argv.slice(2));
 if (!opts.target) {
-  console.error('Usage: node scripts/create-app.mjs <target-dir> --name "My App" [--mode multi|single|react] [--slug my-app]');
+  console.error('Usage: node scripts/create-app.mjs <target-dir> --name "My App" [--mode multi|single|react] [--lang de|en] [--slug my-app]');
   process.exit(1);
 }
 if (!['multi', 'single', 'react'].includes(opts.mode)) {
   console.error(`Invalid --mode "${opts.mode}". Choose multi, single, or react.`);
+  process.exit(1);
+}
+if (!['de', 'en'].includes(opts.lang)) {
+  console.error(`Invalid --lang "${opts.lang}". Choose de or en.`);
   process.exit(1);
 }
 
@@ -125,6 +130,83 @@ function copyDir(src, dest) {
   }
 }
 
+function localizeHtmlToDe(html) {
+  const pairs = [
+    ['<html lang="en">', '<html lang="de">'],
+    ['Skip to content', 'Zum Inhalt springen'],
+    ['aria-label="Primary navigation"', 'aria-label="Hauptnavigation"'],
+    ['Workspace Subtitle', 'Arbeitsbereich'],
+    ['data-nav-title="Overview"', 'data-nav-title="Übersicht"'],
+    ['>Overview<', '>Übersicht<'],
+    ['<h1 class="topbar-title" id="topbar-title">Overview</h1>', '<h1 class="topbar-title" id="topbar-title">Übersicht</h1>'],
+    ['data-nav-title="Library"', 'data-nav-title="Bibliothek"'],
+    ['>Library<', '>Bibliothek<'],
+    ['<h2>Library</h2>', '<h2>Bibliothek</h2>'],
+    ['data-nav-title="Settings"', 'data-nav-title="Einstellungen"'],
+    ['>Settings<', '>Einstellungen<'],
+    ['<h2>Settings</h2>', '<h2>Einstellungen</h2>'],
+    ['Backup &amp; Data', 'Backup &amp; Daten'],
+    ['aria-label="Backup and Data"', 'aria-label="Backup und Daten"'],
+    ['aria-label="Theme: System. Click to switch."', 'aria-label="Design: System. Zum Wechseln tippen."'],
+    ['aria-label="Summary metrics"', 'aria-label="Zusammenfassung"'],
+    ['>Completed<', '>Abgeschlossen<'],
+    ['>Active Items<', '>Aktive Einträge<'],
+    ['<h2>Workspace</h2>', '<h2>Arbeitsbereich</h2>'],
+    ['Opaque content card on the grouped canvas.', 'Deckende Inhaltskarte auf dem gruppierten Hintergrund.'],
+    ['placeholder="Filter..." aria-label="Filter items"', 'placeholder="Filtern..." aria-label="Einträge filtern"'],
+    ['role="group" aria-label="Filter items"', 'role="group" aria-label="Einträge filtern"'],
+    ['>All</button>', '>Alle</button>'],
+    ['>Active</button>', '>Aktiv</button>'],
+    ['aria-label="Workspace items"', 'aria-label="Einträge im Arbeitsbereich"'],
+    ['<th>Item</th>', '<th>Eintrag</th>'],
+    ['<th class="num-col">Updated</th>', '<th class="num-col">Aktualisiert</th>'],
+    ['Project Alpha', 'Projekt Alpha'],
+    ['>Active</span>', '>Aktiv</span>'],
+    ['>Today</td>', '>Heute</td>'],
+    ['>Yesterday</td>', '>Gestern</td>'],
+    ['Archive Migration', 'Archiv-Migration'],
+    ['>Done</span>', '>Erledigt</span>'],
+    ['>Last week</td>', '>Letzte Woche</td>'],
+    ["Replace this view with your app's library or collection list.", 'Ersetze diese Ansicht durch die Bibliothek oder Sammlung deiner App.'],
+    ['>Actions</button>', '>Aktionen</button>'],
+    ['Ready for your content', 'Bereit für deine Inhalte'],
+    ['Navigation, URL sync, and Back/Forward history are wired automatically via', 'Navigation, URL-Synchronisierung und Vor-/Zurück-Verlauf werden automatisch verbunden über'],
+    ["Replace this view with your app's preferences.", 'Ersetze diese Ansicht durch die Einstellungen deiner App.'],
+    ['>New Item</button>', '>Neuer Eintrag</button>'],
+    ['>Export List</button>', '>Liste exportieren</button>'],
+    ['aria-label="Close dialog"', 'aria-label="Dialog schließen"'],
+    ['Export or import local app state as JSON.', 'Lokale App-Daten als JSON exportieren oder importieren.'],
+    ['>Export JSON</button>', '>JSON exportieren</button>'],
+    ['Import JSON', 'JSON importieren'],
+    ['>Cancel</button>', '>Abbrechen</button>'],
+    ["AdelMotion.toast('Backup file created.', 'ok');", "AdelMotion.toast('Backup-Datei erstellt.', 'ok', { closeLabel: 'Benachrichtigung schließen' });"],
+    ["AdelMotion.toast(err.message, 'danger');", "AdelMotion.toast(err.message, 'danger', { closeLabel: 'Benachrichtigung schließen' });"]
+  ];
+  let out = html;
+  for (const [from, to] of pairs) out = out.replaceAll(from, to);
+  out = out.replace(
+    `AdelTheme.init({ storageKey: '${themeKey}' });`,
+    () => `AdelTheme.init({ storageKey: '${themeKey}', labels: { system: 'System', light: 'Hell', dark: 'Dunkel', ariaSystem: 'Design: {pref} ({resolved}). Zum Wechseln tippen.', ariaExplicit: 'Design: {pref}. Zum Wechseln tippen.' } });`
+  );
+  const stateKey = themeKey.replace(/_theme$/, '_state');
+  out = out.replace(
+    `AdelBackup.create({ stateKey: '${stateKey}', schema: 1 });`,
+    () => `AdelBackup.create({ stateKey: '${stateKey}', schema: 1, messages: { invalidJson: 'Diese Datei ist kein gültiges JSON.', wrongApp: 'Dieses Backup gehört zu einer anderen App.', newerSchema: 'Dieses Backup wurde mit einer neueren Version erstellt.', emptyData: 'Dieses Backup enthält keine Daten.' } });`
+  );
+  return out;
+}
+
+function localizeOfflineToDe(html) {
+  return html
+    .replace('<html lang="en">', '<html lang="de">')
+    .replace("<h1>You're offline</h1>", '<h1>Du bist offline</h1>')
+    .replace(
+      "This page isn't available without a connection. Reconnect to try again.",
+      'Diese Seite ist ohne Verbindung nicht verfügbar. Verbinde dich erneut und versuche es noch einmal.'
+    )
+    .replace('>Try again</button>', '>Erneut versuchen</button>');
+}
+
 function buildHtml(mode) {
   let html = fs.readFileSync(path.join(resDir, 'shell-template.html'), 'utf8');
   html = html.replace(/<title>[^<]*<\/title>/, () => `<title>${safeHtmlName}</title>`);
@@ -148,6 +230,9 @@ function buildHtml(mode) {
   if (mode === 'multi') {
     html = html.replace(/\/\* sw:start[^\n]*\n([\s\S]*?)\n\s*sw:end \*\//, '/* sw:start */\n$1\n      /* sw:end */');
   }
+  if (opts.lang === 'de') {
+    html = localizeHtmlToDe(html);
+  }
   return html;
 }
 
@@ -160,7 +245,8 @@ function writeMulti(destDir) {
   fs.copyFileSync(path.join(resDir, 'app.css'), path.join(destDir, 'styles', 'app.css'));
   fs.copyFileSync(path.join(resDir, 'motion.js'), path.join(destDir, 'js', 'motion.js'));
   fs.copyFileSync(path.join(resDir, 'backup.js'), path.join(destDir, 'js', 'backup.js'));
-  fs.copyFileSync(path.join(resDir, 'offline.html'), path.join(destDir, 'offline.html'));
+  const offlineHtml = fs.readFileSync(path.join(resDir, 'offline.html'), 'utf8');
+  fs.writeFileSync(path.join(destDir, 'offline.html'), opts.lang === 'de' ? localizeOfflineToDe(offlineHtml) : offlineHtml, 'utf8');
   writeAppIcons(path.join(destDir, 'icons'), initial, slug);
 
   const manifest = JSON.parse(fs.readFileSync(path.join(resDir, 'manifest.webmanifest'), 'utf8'));
@@ -189,9 +275,25 @@ function writeReact(destDir) {
     fs.writeFileSync(file, fn(fs.readFileSync(file, 'utf8')), 'utf8');
   };
   const themeInit = themeInitRaw.trim().split('\n').map((l) => '    ' + l).join('\n');
-  edit('index.html', (t) => t.replace('__APP_NAME__', () => safeHtmlName).replace('    /* __THEME_INIT__ */', () => themeInit));
+  edit('index.html', (t) => t
+    .replace('__APP_LANG__', () => opts.lang)
+    .replace('__APP_NAME__', () => safeHtmlName)
+    .replace('    /* __THEME_INIT__ */', () => themeInit));
   edit('package.json', (t) => t.replace('__APP_SLUG__', () => slug));
-  edit('src/App.jsx', (t) => t.replace("'__APP_NAME__'", () => JSON.stringify(opts.name)).replace('__THEME_KEY__', () => themeKey));
+  edit('src/App.jsx', (t) => {
+    let out = t
+      .replace("'__APP_NAME__'", () => JSON.stringify(opts.name))
+      .replace('__THEME_KEY__', () => themeKey)
+      .replace('__APP_LANG__', () => opts.lang);
+    if (opts.lang === 'de') {
+      out = out
+        .replace("label: 'Overview'", "label: 'Übersicht'")
+        .replace("label: 'Library'", "label: 'Bibliothek'")
+        .replace("label: 'Settings'", "label: 'Einstellungen'")
+        .replace('Replace this section with your own content.', 'Ersetze diesen Bereich durch deine eigenen Inhalte.');
+    }
+    return out;
+  });
 }
 
 const stageDir = fs.mkdtempSync(path.join(os.tmpdir(), 'adel-app-'));
@@ -215,4 +317,4 @@ try {
   fs.rmSync(stageDir, { recursive: true, force: true });
 }
 if (!ok) process.exit(1);
-console.log(`Scaffolded ${opts.mode} app at ${targetDir} (theme key: ${themeKey}, cache prefix: ${cachePrefix})`);
+console.log(`Scaffolded ${opts.mode} app at ${targetDir} (lang: ${opts.lang}, theme key: ${themeKey}, cache prefix: ${cachePrefix})`);

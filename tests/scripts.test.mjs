@@ -31,8 +31,21 @@ test('create-app.mjs scaffolds multi, single, and react modes cleanly', () => {
     }
     const multiHtml = fs.readFileSync(path.join(multiDir, 'index.html'), 'utf8');
     assert.ok(multiHtml.includes("STORAGE_KEY = 'anatomy_cards_theme'"));
+    assert.ok(multiHtml.includes('<html lang="de">'), 'default scaffold language must be German');
+    assert.ok(multiHtml.includes('Übersicht') && multiHtml.includes('Bibliothek') && multiHtml.includes('Einstellungen'));
+    assert.ok(fs.readFileSync(path.join(multiDir, 'offline.html'), 'utf8').includes('Du bist offline'));
     const multiSw = fs.readFileSync(path.join(multiDir, 'sw.js'), 'utf8');
     assert.ok(multiSw.includes("CACHE_PREFIX = 'anatomy-cards::'"));
+
+    // 1b. English secondary flag (--lang en)
+    const enDir = path.join(tmp, 'en-app');
+    execFileSync(process.execPath, [
+      path.join(rootDir, 'scripts/create-app.mjs'), enDir, '--name', 'Study Cards', '--mode', 'multi', '--lang', 'en'
+    ]);
+    const enHtml = fs.readFileSync(path.join(enDir, 'index.html'), 'utf8');
+    assert.ok(enHtml.includes('<html lang="en">'));
+    assert.ok(enHtml.includes('Overview') && enHtml.includes('Library') && enHtml.includes('Settings'));
+    assert.ok(fs.readFileSync(path.join(enDir, 'offline.html'), 'utf8').includes("You're offline"));
 
     // 2. single-file standalone HTML
     const singleDir = path.join(tmp, 'single-app');
@@ -62,6 +75,9 @@ test('create-app.mjs scaffolds multi, single, and react modes cleanly', () => {
     for (const rel of ['index.html', 'src/styles/tokens.css', 'src/styles/shell.css', 'src/hooks/useTheme.js', 'src/components/SegmentedControl.jsx', 'src/components/AppShell.jsx']) {
       assert.ok(fs.existsSync(path.join(reactDir, rel)), `react missing ${rel}`);
     }
+    assert.ok(fs.readFileSync(path.join(reactDir, 'index.html'), 'utf8').includes('<html lang="de">'));
+    assert.ok(fs.readFileSync(path.join(reactDir, 'src/App.jsx'), 'utf8').includes('lang="de"'));
+    assert.ok(fs.readFileSync(path.join(reactDir, 'src/App.jsx'), 'utf8').includes('Übersicht'));
     // 4. HTML & $ escaping for --name
     const escapedDir = path.join(tmp, 'escaped-app');
     execFileSync(process.execPath, [

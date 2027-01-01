@@ -6,6 +6,12 @@
   function create(opts) {
     var stateKey = opts.stateKey;
     var schema = opts.schema || 1;
+    var messages = Object.assign({
+      invalidJson: 'This file is not valid JSON.',
+      wrongApp: 'This backup belongs to a different app.',
+      newerSchema: 'This backup was made by a newer version of the app.',
+      emptyData: 'This backup has no data in it.'
+    }, opts.messages || {});
 
     function exportBackup() {
       var payload = {
@@ -29,14 +35,14 @@
         try {
           payload = JSON.parse(text);
         } catch (_e) {
-          throw new Error('This file is not valid JSON.');
+          throw new Error(messages.invalidJson);
         }
-        if (!payload || payload.app !== stateKey) throw new Error('This backup belongs to a different app.');
+        if (!payload || payload.app !== stateKey) throw new Error(messages.wrongApp);
         if (!Number.isInteger(payload.schema) || payload.schema > schema) {
-          throw new Error('This backup was made by a newer version of the app.');
+          throw new Error(messages.newerSchema);
         }
         if (!payload.data || typeof payload.data !== 'object' || Array.isArray(payload.data)) {
-          throw new Error('This backup has no data in it.');
+          throw new Error(messages.emptyData);
         }
         localStorage.setItem(stateKey, JSON.stringify(payload.data));
         return payload.data;
