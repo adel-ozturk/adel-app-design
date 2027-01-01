@@ -53,7 +53,7 @@
       display: flex; flex-direction: column; gap: 4px; font-size: 0.78rem;
     }
     .demo-swatch-name { font-weight: 700; }
-    .demo-swatch-meta { opacity: 0.85; font-family: var(--font-mono); font-size: 0.72rem; }
+    .demo-swatch-meta { font-family: var(--font-mono); font-size: 0.72rem; }
   </style>
 </head>
 <body>
@@ -420,7 +420,7 @@
                     <span>example.js</span>
                     <span>Highlight line 2</span>
                   </div>
-                  <pre><code><span class="code-line"><span class="code-ln">1</span><span>AdelTheme.init({ storageKey: 'my_app_theme' });</span></span>
+                  <pre tabindex="0" role="region" aria-label="Code example"><code><span class="code-line"><span class="code-ln">1</span><span>AdelTheme.init({ storageKey: 'my_app_theme' });</span></span>
 <span class="code-line is-active"><span class="code-ln">2</span><span>AdelMotion.initNav({ defaultView: 'overview' });</span></span>
 <span class="code-line"><span class="code-ln">3</span><span>AdelMotion.initPopovers();</span></span></code></pre>
                 </div>

@@ -13,7 +13,7 @@ Copy-ready patterns for learning trainers, dashboards, common screens, and navig
     <span class="badge badge--info num">Question 4 / 12</span>
     <span class="badge badge--neutral">Topic: Anatomy</span>
   </div>
-  <div class="progress-bar" role="progressbar" aria-valuenow="33" aria-valuemin="0" aria-valuemax="100">
+  <div class="progress-bar" role="progressbar" aria-label="Quiz progress" aria-valuenow="33" aria-valuemin="0" aria-valuemax="100">
     <div class="progress-fill progress-fill--info" style="width: 33%"></div>
   </div>
 

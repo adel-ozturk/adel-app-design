@@ -246,7 +246,7 @@ Uses the dedicated dark `--code-*` tokens in both Light and Dark themes.
     <span>quicksort.c</span>
     <span>Line 2 active</span>
   </div>
-  <pre><code><span class="code-line"><span class="code-ln">1</span><span>int pivot = a[hi];</span></span>
+  <pre tabindex="0" role="region" aria-label="Code: quicksort.c"><code><span class="code-line"><span class="code-ln">1</span><span>int pivot = a[hi];</span></span>
 <span class="code-line is-active"><span class="code-ln">2</span><span>int i = lo - 1;</span></span>
 <span class="code-line"><span class="code-ln">3</span><span>int j = hi;</span></span></code></pre>
 </div>
@@ -254,7 +254,7 @@ Uses the dedicated dark `--code-*` tokens in both Light and Dark themes.
 
 ### Progress, Skeleton & Spinner
 ```html
-<div class="progress-bar" role="progressbar" aria-valuenow="60" aria-valuemin="0" aria-valuemax="100">
+<div class="progress-bar" role="progressbar" aria-label="Course progress" aria-valuenow="60" aria-valuemin="0" aria-valuemax="100">
   <div class="progress-fill" style="width: 60%"></div>
 </div>
 <div class="progress-bar"><div class="progress-fill progress-fill--info" style="width: 40%"></div></div>
@@ -262,8 +262,8 @@ Uses the dedicated dark `--code-*` tokens in both Light and Dark themes.
 <div class="skeleton skeleton-line"></div>
 <div class="skeleton skeleton-line skeleton-line--short"></div>
 
-<span class="spinner" aria-label="Loading"></span>
-<span class="spinner spinner--lg" aria-label="Loading"></span>
+<span class="spinner" role="status" aria-label="Loading"></span>
+<span class="spinner spinner--lg" role="status" aria-label="Loading"></span>
 ```
 
 ### Empty State, Error Banner & Inline Confirm
