@@ -32,7 +32,7 @@ test('create-app.mjs scaffolds multi, single, and react modes cleanly', () => {
     const multiHtml = fs.readFileSync(path.join(multiDir, 'index.html'), 'utf8');
     assert.ok(multiHtml.includes("STORAGE_KEY = 'anatomy_cards_theme'"));
     const multiSw = fs.readFileSync(path.join(multiDir, 'sw.js'), 'utf8');
-    assert.ok(multiSw.includes("CACHE_PREFIX = 'anatomy-cards-'"));
+    assert.ok(multiSw.includes("CACHE_PREFIX = 'anatomy-cards::'"));
 
     // 2. single-file standalone HTML
     const singleDir = path.join(tmp, 'single-app');

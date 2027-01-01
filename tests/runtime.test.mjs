@@ -180,6 +180,7 @@ function createEnv({ systemDark = false, reducedMotion = true, storage = {}, thr
     },
     querySelectorAll(sel) {
       if (sel === '.theme-toggle') return [themeToggle];
+      if (sel === 'dialog[open]') return openDialog ? [openDialog] : [];
       return [];
     },
     createElement: (tag) => createElement(tag),
@@ -346,8 +347,10 @@ test('Bug #3 & #8: sw-template deletes only own CACHE_PREFIX, skips private APIs
   const listeners = new Map();
   const storedCaches = new Map([
     ['other-app-v1', new Map([['https://example.com/app/index.html', { ok: true, id: 'wrong-sibling-shell' }]])],
-    ['adel-app-v0', new Map()],
-    ['adel-app-v1', new Map([['https://example.com/app/index.html', { ok: true, id: 'shell' }]])]
+    ['adel-app-other-v1', new Map()],
+    ['adel-app-v1', new Map()],
+    ['adel-app::v0', new Map()],
+    ['adel-app::v1', new Map([['https://example.com/app/index.html', { ok: true, id: 'shell' }]])]
   ]);
   const cachesMock = {
     async keys() { return [...storedCaches.keys()]; },
@@ -370,6 +373,7 @@ test('Bug #3 & #8: sw-template deletes only own CACHE_PREFIX, skips private APIs
   };
   const swContext = vm.createContext({
     URL,
+    setTimeout,
     caches: cachesMock,
     fetch: async () => { throw new Error('offline'); },
     self: {
@@ -387,8 +391,10 @@ test('Bug #3 & #8: sw-template deletes only own CACHE_PREFIX, skips private APIs
   listeners.get('activate')({ waitUntil: (p) => { waitPromise = p; } });
   await waitPromise;
   assert.equal(storedCaches.has('other-app-v1'), true, 'sibling app cache must survive');
-  assert.equal(storedCaches.has('adel-app-v0'), false, 'old cache with same prefix must be deleted');
-  assert.equal(storedCaches.has('adel-app-v1'), true);
+  assert.equal(storedCaches.has('adel-app-other-v1'), true, 'app whose name starts with this one must survive');
+  assert.equal(storedCaches.has('adel-app::v0'), false, 'old cache with same prefix must be deleted');
+  assert.equal(storedCaches.has('adel-app-v1'), false, 'own pre-1.4 cache must be deleted');
+  assert.equal(storedCaches.has('adel-app::v1'), true);
 
   // Private API endpoint is NOT intercepted
   let intercepted = false;

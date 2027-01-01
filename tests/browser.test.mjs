@@ -153,7 +153,7 @@ test('real browser: demo/index.html verifies Bugs #1-#10, real CDP :hover contra
         const d = document.getElementById('demo-dialog');
         d.showModal();
         const fileInput = document.getElementById('demo-file-input');
-        fileInput.dispatchEvent(new Event('cancel', { bubbles: false, cancelable: true }));
+        fileInput.dispatchEvent(new Event('cancel', { bubbles: true }));
         const stayedOpenAfterFileCancel = d.open;
         d.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: 640, clientY: 400 }));
         d.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: 5, clientY: 5 }));
