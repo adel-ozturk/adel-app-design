@@ -1,6 +1,6 @@
 # Public API Reference
 
-Runtime reference for `resources/theme-init.js`, `resources/motion.js` (`window.AdelMotion` and `window.AdelTheme`), and `resources/sw-template.js`.
+Runtime reference for `resources/theme-init.js`, `resources/motion.js` (`window.AdelMotion` and `window.AdelTheme`), `resources/backup.js` (`window.AdelBackup`), and `resources/sw-template.js`.
 
 All runtime modules are zero-dependency vanilla JavaScript. For React, Vue, or Svelte, import `resources/tokens.css` and `resources/shell.css` and follow [react.md](./react.md) instead of calling `AdelMotion.syncSegmented()`.
 
@@ -68,8 +68,9 @@ Positions `.tab-bar-indicator` behind the active `.tab-item` using `getClientRec
 Complete navigation controller with URL history sync:
 - **Options:** `{ defaultView, titles, topbarTitleSelector = '#topbar-title', tabBarSelector = '#mobile-tab-bar', indicatorSelector = '#tab-bar-indicator', syncUrl = true, onNavigate }`.
 - Reads initial view from `?view=<id>` (`http:`/`https:`) or `#<id>` (`file:`).
-- Clicking `[data-nav]` switches `.view[data-view]` panels, updates `#topbar-title`, updates `aria-current="page"`, slides `.tab-bar-indicator`, re-syncs segmented controls, and pushes URL state so browser Back/Forward works.
-- Tapping the active tab smooth-scrolls to top.
+- Clicking `[data-nav]` switches `.view[data-view]` panels, updates `#topbar-title` (reading `.rail-item-label`, `.tab-label`, `[data-nav-label]`, or `data-nav-title` so badge counts are never copied into the title), updates `aria-current="page"`, slides `.tab-bar-indicator`, re-syncs segmented controls, and pushes URL state so browser Back/Forward works.
+- **Overflow "More" tab (`data-nav-more`):** Add `data-nav-more` to the 5th `.tab-item` in `.tab-bar` and mark item labels inside the sheet with `data-nav-label`. When navigating to a view not present in `.tab-bar`, `initNav()` highlights `[data-nav-more]` and automatically closes the open `<dialog>` sheet after selection.
+- **Scroll & skip-link behavior:** Switching to a new view resets scroll to the top (`scrollY = 0`); browser Back/Forward restores each view's previous scroll position. Tapping the active tab smooth-scrolls to top. On `file://`, in-page anchor hashes that do not match a view (such as `#main-canvas` from `.skip-link`) are ignored instead of resetting to the first view.
 - Returns `{ navigate, getView, destroy }`.
 
 ### `closeDialogAnimated(dialogEl, opts?)`
@@ -88,7 +89,7 @@ Idempotent one-call modal setup:
 - Options: `{ lightDismiss?: boolean (default true), onClose?: (closeOpts) => void }`.
 
 ### `wirePopover(menuEl)` / `initPopovers(root?)`
-Anchors `[popover].popover-menu` elements next to their `[popovertarget]` trigger button, flips above when near the bottom edge, clamps horizontally, closes on scroll, repositions on resize, focuses the first enabled item on open, and supports `ArrowDown`, `ArrowUp`, `Home`, `End`, and `Escape` (restoring trigger focus).
+Anchors `[popover].popover-menu` elements next to their `[popovertarget]` trigger button (measured with `offsetWidth`/`offsetHeight` so entrance scale animations never shift alignment), flips above when near the bottom edge, clamps horizontally, closes on scroll, repositions on resize, focuses the first enabled item on open, and supports `ArrowDown`, `ArrowUp`, `Home`, `End`, and `Escape` (restoring trigger focus). Clicking a `.menu-item` or `[role="menuitem"]` automatically closes the menu; add `data-menu-keep-open` to opt out for an individual item.
 
 ### `initShortcuts(opts?)`
 Wires `/` to focus the first visible search input (`searchSelector`, default `'.search-input, [data-search-input]'`) and `Escape` inside search to clear/blur. Returns `destroy()`.
@@ -97,16 +98,29 @@ Wires `/` to focus the first visible search input (`searchSelector`, default `'.
 Briefly adds `:root.theme-transitioning` and `.is-cycling` (no-op under reduced motion).
 
 ### `toast(message, variant?, opts?)`
-Renders plain text safely (`textContent` + `createElementNS`, **never** `innerHTML`). Automatically mounts inside `.toast-root--in-dialog` when a `<dialog open>` is visible so errors remain unblurred and clickable.
+Renders plain text safely (`textContent` + `createElementNS`, **never** `innerHTML`). Automatically mounts inside `.toast-root--in-dialog` of the **topmost** open `<dialog>` (preferring the dialog containing `document.activeElement`, then the last `dialog[open]` in DOM order) in normal document flow directly beneath `.modal-header`, so errors remain unblurred and never cover dialog buttons.
 - `variant`: `'info' | 'ok' | 'warn' | 'danger'` (default `'info'`).
 - `opts`: `{ duration?, dismissible? (default true), closeLabel?, iconNode? }`.
-- `danger` defaults to `duration: 0` (persistent), `role="alert"`, `aria-live="assertive"`. Other variants default to `4000ms`, `role="status"`, `aria-live="polite"`, pausing on hover/focus.
+- `danger` defaults to `duration: 0` (persistent), `role="alert"`, `aria-live="assertive"`. Other variants default to `4000ms`, `role="status"`, `aria-live="polite"`, and pause cleanly while **either** hovered **or** focused (leaving hover while focused keeps the toast open).
 - Returns `{ dismiss, el }` (or `null` if no toast root exists).
+
+---
+
+## `window.AdelBackup` (`resources/backup.js`)
+
+Real JSON export, validated import, and delete helper scoped to a single app's `stateKey`:
+
+### `AdelBackup.create({ stateKey, schema = 1 })`
+Returns `{ exportBackup, importBackup, deleteAll }`:
+- **`exportBackup()`** — Downloads `<stateKey>-YYYY-MM-DD.json` containing `{ app: stateKey, schema, exportedAt, data }` from `localStorage.getItem(stateKey)`.
+- **`importBackup(file)`** — Returns a Promise that validates JSON syntax, matching `payload.app === stateKey`, integer `payload.schema <= schema`, and non-array object `payload.data`. Rejects with a user-facing `Error` message and leaves existing data completely untouched if any check fails.
+- **`deleteAll()`** — Removes `stateKey` from `localStorage` (leaves `<slug>_theme` untouched).
 
 ---
 
 ## `resources/sw-template.js`
 
-- Deletes **only** caches matching `CACHE_PREFIX` (never deletes sibling apps' caches on the same domain).
-- Caches **only** URLs in `ALLOWLIST_PATHS` (never stores private API responses).
-- Navigation requests (`req.mode === 'navigate'`, including `/?view=...` and subpaths) fall back to cached `./index.html`, then `./offline.html`.
+- Uses an unambiguous `<slug>::` `CACHE_PREFIX` (a slug never contains `:`, so `"habit::"` can never match `"habit-tracker::v1"`).
+- Deletes **only** caches matching `CACHE_PREFIX` plus the app's own exact `LEGACY_CACHE` name (one-time cleanup for apps upgrading from v1.3.0).
+- Caches **only** URLs in `ALLOWLIST_PATHS` / `PRECACHE_ASSETS` (never stores private API responses), populated by `scripts/sync-precache.mjs` between `/* precache:start */` and `/* precache:end */`, fetched with `cache: 'reload'` during install so updates never mix old and new files.
+- Navigation requests (`req.mode === 'navigate'`, including `/?view=...` and subpaths) use network-first with a 3-second timeout, falling back to cached `./index.html`, then `./offline.html`.

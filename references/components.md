@@ -84,6 +84,34 @@ Use `.glass` **only** on `.rail`, `.topbar.is-scrolled`, and `.tab-bar`. Keep ou
 - Mobile floating tab bar (**max 5 items**): `.tab-bar.glass` > `.tab-bar-indicator`, `.tab-item` (`.tab-icon-wrap`, `.tab-badge`, `.tab-label`).
 - Skip link & screen-reader utility: `.skip-link`, `.sr-only`, `.main-canvas`.
 
+### Desktop Rail Item (`.rail-item`)
+```html
+<button type="button" class="rail-item" data-nav="items" data-nav-title="Library">
+  <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <line x1="8" y1="6" x2="21" y2="6" /><line x1="8" y1="12" x2="21" y2="12" /><line x1="8" y1="18" x2="21" y2="18" />
+    <circle cx="4" cy="6" r="1" /><circle cx="4" cy="12" r="1" /><circle cx="4" cy="18" r="1" />
+  </svg>
+  <span class="rail-item-label">Library</span>
+  <span class="rail-badge">2</span>
+</button>
+```
+*(Add `.is-active` and `aria-current="page"` on the active item; `initNav()` reads `.rail-item-label` so `.rail-badge` is never copied into `#topbar-title`.)*
+
+### Mobile Tab Item (`.tab-item`)
+```html
+<button type="button" class="tab-item" data-nav="items" data-nav-title="Library">
+  <span class="tab-icon-wrap">
+    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <line x1="8" y1="6" x2="21" y2="6" /><line x1="8" y1="12" x2="21" y2="12" /><line x1="8" y1="18" x2="21" y2="18" />
+      <circle cx="4" cy="6" r="1" /><circle cx="4" cy="12" r="1" /><circle cx="4" cy="18" r="1" />
+    </svg>
+    <span class="tab-badge">2</span>
+  </span>
+  <span class="tab-label">Library</span>
+</button>
+```
+*(For `> 5` sections, use `data-nav-more aria-haspopup="dialog"` on the 5th **More** `.tab-item` — see [patterns.md](./patterns.md).)*
+
 ### Optional Sidebar Focus Timer (`resources/optional-widgets.css`)
 ```html
 <section class="rail-timer" id="focus-timer" aria-label="Focus timer">

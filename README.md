@@ -30,20 +30,25 @@ node scripts/create-app.mjs C:\Dev\my-tracker --name "Habit Tracker" --mode sing
 
 # React / Vite starter shell
 node scripts/create-app.mjs C:\Dev\my-react-app --name "My React App" --mode react
+
+# Existing project safety flags (create-app stops on conflicts by default)
+node scripts/create-app.mjs C:\Dev\existing-app --name "My App" --mode react --skip-existing
+node scripts/create-app.mjs C:\Dev\existing-app --name "My App" --mode multi --force
 ```
 
 ### Verify an App or the Design System
 
 ```powershell
 npm test                                                  # syntax + contrast + unit + scripts + real-browser tests
+node scripts/sync-precache.mjs path/to/app                # refresh sw.js offline file list (add --check to verify)
 node scripts/check-contrast.mjs path/to/styles/tokens.css # check a custom app's tokens
-node scripts/check-app.mjs path/to/app --screenshots out  # headless Chrome check + light/dark screenshots
-node scripts/bundle-single-file.mjs in.html out.html --no-sw
+node scripts/check-app.mjs path/to/app --screenshots out  # headless Chrome check (all views + offline + screenshots)
+node scripts/bundle-single-file.mjs src/index.html index.html --no-sw
 ```
 
 ## Documentation
 
-- [SKILL.md](SKILL.md) — 5-step workflow for agents
+- [SKILL.md](SKILL.md) — 6-step workflow for agents
 - [references/components.md](references/components.md) — copy-paste HTML catalog + approved MIT inline icons
 - [references/patterns.md](references/patterns.md) — learning trainer, dashboard, settings, backup, and >5-section nav patterns
 - [references/react.md](references/react.md) — React `useTheme`, `SegmentedControl`, and `AppShell` components

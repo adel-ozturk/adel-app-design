@@ -7,18 +7,31 @@ Every `--mode multi` app scaffolded by `scripts/create-app.mjs` includes:
 - **`icons/`** — `icon.svg`, `icon-192.png`, `icon-512.png`, `icon-maskable-512.png`.
 - **`offline.html`** — standalone Light/Dark fallback page when navigation fails and `index.html` isn't cached yet.
 - **`sw.js`** (from `resources/sw-template.js`) — safe multi-app offline caching:
-  1. **Unique `CACHE_PREFIX` per app** (e.g. `anatomy-trainer-`). On `activate`, deletes ONLY keys starting with `CACHE_PREFIX` so sibling apps on the same GitHub Pages origin never wipe each other's caches.
-  2. **Allowlist-only caching (`ALLOWLIST_PATHS`)** — caches only static shell files listed in `PRECACHE_ASSETS`. Never caches API calls or private user data.
-  3. **Navigation fallback** — handles deep links (`/?view=library`, `/settings`) cleanly: network-first, falling back to cached `./index.html`, then `./offline.html`.
+  1. **Unique `<slug>::` `CACHE_PREFIX` per app** (e.g. `habit::`). Because slugs never contain `:`, `"habit::"` can never match `"habit-tracker::v1"`. Apps upgrading from v1.3.0 remove their own exact `LEGACY_CACHE` (e.g. `habit-v1`) once on activate without touching sibling apps.
+  2. **Allowlist-only caching (`ALLOWLIST_PATHS` / `PRECACHE_ASSETS`)** — caches only static shell files between `/* precache:start */` and `/* precache:end */`, fetched with `cache: 'reload'` on install so updates never mix old and new files. Never caches API calls or private user data.
+  3. **Navigation fallback** — handles deep links (`/?view=library`, `/settings`) cleanly: network-first with a **3-second timeout**, falling back to cached `./index.html`, then `./offline.html`.
+
+### Keeping the Offline File List in Sync
+Whenever you add, rename, or remove an HTML, CSS, JS, or icon file in a `multi` app, refresh `sw.js`:
+```powershell
+node "<skill-dir>/scripts/sync-precache.mjs" "<target-dir>"
+# Check without writing (also run automatically by check-app.mjs):
+node "<skill-dir>/scripts/sync-precache.mjs" "<target-dir>" --check
+```
+
+### HTTPS Requirement
+Installing the app on a phone and using it offline **requires an `https://` address** (such as GitHub Pages, Netlify, or Cloudflare Pages). Opening `index.html` directly over `file://` skips service worker registration and cannot install or work as a PWA.
 
 ### Registering the Service Worker
-Add this snippet inside your app's startup script (`http:`/`https:` only; skipped automatically on `file://`):
+`create-app.mjs` enables this block automatically for `--mode multi` (`http:`/`https:` only; skipped on `file://`). `bundle-single-file.mjs --no-sw` strips everything between `/* sw:start */` and `/* sw:end */`:
 ```js
+/* sw:start */
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('./sw.js');
   });
 }
+/* sw:end */
 ```
 
 ### Single-Source `theme-init.js`
