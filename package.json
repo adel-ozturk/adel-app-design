@@ -20,7 +20,7 @@
     "LICENSE"
   ],
   "scripts": {
-    "test:syntax": "node --check resources/motion.js && node --check resources/theme-init.js && node --check resources/backup.js && node --check resources/sw-template.js && node --check scripts/_cdp.mjs && node --check scripts/check-contrast.mjs && node --check scripts/create-app.mjs && node --check scripts/sync-precache.mjs && node --check scripts/bundle-single-file.mjs && node --check scripts/check-app.mjs",
+    "test:syntax": "node --check resources/motion.js && node --check resources/theme-init.js && node --check resources/backup.js && node --check resources/sw-template.js && node --check scripts/_cdp.mjs && node --check scripts/_icons.mjs && node --check scripts/check-contrast.mjs && node --check scripts/create-app.mjs && node --check scripts/sync-precache.mjs && node --check scripts/bundle-single-file.mjs && node --check scripts/check-app.mjs",
     "test:contrast": "node scripts/check-contrast.mjs",
     "test:unit": "node --test tests/tokens-and-css.test.mjs tests/runtime.test.mjs tests/scripts.test.mjs",
     "test:browser": "node --test tests/browser.test.mjs tests/regression-1.4.test.mjs tests/patterns.test.mjs",

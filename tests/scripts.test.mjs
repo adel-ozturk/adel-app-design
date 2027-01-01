@@ -44,6 +44,15 @@ test('create-app.mjs scaffolds multi, single, and react modes cleanly', () => {
     assert.ok(singleHtml.includes('data-inlined="js/motion.js"'));
     assert.doesNotMatch(singleHtml, /<link\b[^>]*rel=["']manifest["']/);
     assert.doesNotMatch(singleHtml, /navigator\.serviceWorker\.register\(/);
+    assert.match(fs.readFileSync(path.join(singleDir, 'src', 'icons', 'icon.svg'), 'utf8'), />H<\/text>/);
+    const pngSig = Buffer.from([137, 80, 78, 71]);
+    for (const iconFile of ['icon-192.png', 'icon-512.png', 'icon-maskable-512.png']) {
+      const buf = fs.readFileSync(path.join(singleDir, 'src', 'icons', iconFile));
+      assert.deepEqual(buf.subarray(0, 4), pngSig, `${iconFile} must have valid PNG signature`);
+    }
+    const habitIcon = fs.readFileSync(path.join(singleDir, 'src', 'icons', 'icon-192.png'));
+    const anatomyIcon = fs.readFileSync(path.join(multiDir, 'icons', 'icon-192.png'));
+    assert.equal(habitIcon.equals(anatomyIcon), false, 'first-letter PNG icons must differ per app');
 
     // 3. react shell starter
     const reactDir = path.join(tmp, 'react-app');

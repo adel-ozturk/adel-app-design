@@ -13,6 +13,7 @@ import path from 'node:path';
 import os from 'node:os';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { appInitial, renderBrandMarkSvg, writeAppIcons } from './_icons.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(__dirname, '..');
@@ -72,6 +73,7 @@ function escapeHtml(str) {
 }
 
 const safeHtmlName = escapeHtml(opts.name);
+const initial = appInitial(opts.name, slug);
 
 const themeInitRaw = fs.readFileSync(path.join(resDir, 'theme-init.js'), 'utf8')
   .replace(/var STORAGE_KEY = '[^']+';/, () => `var STORAGE_KEY = '${themeKey}';`);
@@ -127,6 +129,7 @@ function buildHtml(mode) {
   let html = fs.readFileSync(path.join(resDir, 'shell-template.html'), 'utf8');
   html = html.replace(/<title>[^<]*<\/title>/, () => `<title>${safeHtmlName}</title>`);
   html = html.replace(/<span class="rail-brand-title">[^<]*<\/span>/, () => `<span class="rail-brand-title">${safeHtmlName}</span>`);
+  html = html.replace(/<svg class="brand-svg"[\s\S]*?<\/svg>/, () => renderBrandMarkSvg(initial));
   // Inject single-source theme-init.js
   html = html.replace(
     /<!-- Inlined from resources\/theme-init\.js[\s\S]*?<\/script>/,
@@ -158,7 +161,7 @@ function writeMulti(destDir) {
   fs.copyFileSync(path.join(resDir, 'motion.js'), path.join(destDir, 'js', 'motion.js'));
   fs.copyFileSync(path.join(resDir, 'backup.js'), path.join(destDir, 'js', 'backup.js'));
   fs.copyFileSync(path.join(resDir, 'offline.html'), path.join(destDir, 'offline.html'));
-  copyDir(path.join(resDir, 'icons'), path.join(destDir, 'icons'));
+  writeAppIcons(path.join(destDir, 'icons'), initial, slug);
 
   const manifest = JSON.parse(fs.readFileSync(path.join(resDir, 'manifest.webmanifest'), 'utf8'));
   manifest.name = opts.name;
@@ -180,7 +183,7 @@ function writeReact(destDir) {
   for (const file of ['tokens.css', 'shell.css', 'app.css']) {
     fs.copyFileSync(path.join(resDir, file), path.join(destDir, 'src', 'styles', file));
   }
-  copyDir(path.join(resDir, 'icons'), path.join(destDir, 'public', 'icons'));
+  writeAppIcons(path.join(destDir, 'public', 'icons'), initial, slug);
   const edit = (rel, fn) => {
     const file = path.join(destDir, rel);
     fs.writeFileSync(file, fn(fs.readFileSync(file, 'utf8')), 'utf8');
