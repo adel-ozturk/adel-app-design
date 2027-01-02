@@ -280,6 +280,7 @@ function writeReact(destDir) {
     .replace('__APP_NAME__', () => safeHtmlName)
     .replace('    /* __THEME_INIT__ */', () => themeInit));
   edit('package.json', (t) => t.replace('__APP_SLUG__', () => slug));
+  edit('src/main.jsx', (t) => t.replace('__APP_LANG__', () => opts.lang));
   edit('src/App.jsx', (t) => {
     let out = t
       .replace("'__APP_NAME__'", () => JSON.stringify(opts.name))

@@ -72,10 +72,13 @@ test('create-app.mjs scaffolds multi, single, and react modes cleanly', () => {
     execFileSync(process.execPath, [
       path.join(rootDir, 'scripts/create-app.mjs'), reactDir, '--name', 'My React App', '--mode', 'react'
     ]);
-    for (const rel of ['index.html', 'src/styles/tokens.css', 'src/styles/shell.css', 'src/hooks/useTheme.js', 'src/components/SegmentedControl.jsx', 'src/components/AppShell.jsx']) {
+    for (const rel of ['index.html', 'src/styles/tokens.css', 'src/styles/shell.css', 'src/hooks/useTheme.js', 'src/components/SegmentedControl.jsx', 'src/components/AppShell.jsx', 'src/components/Toast.jsx', 'src/components/Dialog.jsx', 'src/components/PopoverMenu.jsx']) {
       assert.ok(fs.existsSync(path.join(reactDir, rel)), `react missing ${rel}`);
     }
-    assert.ok(fs.readFileSync(path.join(reactDir, 'index.html'), 'utf8').includes('<html lang="de">'));
+    const reactIndex = fs.readFileSync(path.join(reactDir, 'index.html'), 'utf8');
+    assert.ok(reactIndex.includes('<html lang="de">'));
+    assert.ok(reactIndex.includes('href="./icons/icon.svg"'), 'React index.html must use relative icon path');
+    assert.ok(fs.readFileSync(path.join(reactDir, 'src/main.jsx'), 'utf8').includes('lang="de"'));
     assert.ok(fs.readFileSync(path.join(reactDir, 'src/App.jsx'), 'utf8').includes('lang="de"'));
     assert.ok(fs.readFileSync(path.join(reactDir, 'src/App.jsx'), 'utf8').includes('Übersicht'));
     // 4. HTML & $ escaping for --name
