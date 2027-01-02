@@ -68,7 +68,7 @@ AdelMotion.initSegmented(document, onFilterChange);
 AdelMotion.wireDialog(document.getElementById('app-dialog'));
 ```
 
-- Keep theme in its own `localStorage` key (`<slug>_theme`); if sharing a JSON state key, `AdelTheme` updates only `settings.theme` so app data is never wiped.
+- Keep theme in its own `localStorage` key (`<slug>_theme`); if sharing a JSON state key, `AdelTheme` updates only `settings.theme` so app data is never wiped. Even when the user asks for dark mode, keep `pref = 'system'` as default so dark-mode devices start in dark mode automatically while Light mode remains switchable and passes `check-app.mjs`.
 - Never parse caller HTML in `AdelMotion.toast(msg, variant)` — it renders plain text safely and mounts inside an open `<dialog>` automatically.
 - Backup, restore and delete: use `AdelBackup` from `js/backup.js`. Never show a success toast for something that did not happen.
 - Write the interface in the user's language: set `<html lang>`, the skip link, the theme `labels` and the toast `closeLabel`.

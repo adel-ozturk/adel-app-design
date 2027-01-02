@@ -25,7 +25,7 @@ New-Item -ItemType Junction -Path "$env:USERPROFILE\.claude\skills\adel-app-desi
 # Multi-file PWA (default, German; add --lang en for English)
 node scripts/create-app.mjs C:\Dev\my-app --name "My App" --mode multi
 
-# Single shareable HTML file in English
+# Single shareable HTML file in English (~200 KB standalone with full tokens, shell, runtime & icons inlined; zero external requests)
 node scripts/create-app.mjs C:\Dev\my-tracker --name "Habit Tracker" --mode single --lang en
 
 # React / Vite starter shell

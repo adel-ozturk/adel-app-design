@@ -1,6 +1,6 @@
 {
   "name": "adel-app-design",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "description": "Apple HIG & Liquid Glass design system, zero-dependency vanilla JS runtime, scaffold scripts, and agent skill for focused web apps, dashboards, trainers, and PWAs.",
   "type": "module",
   "license": "MIT",

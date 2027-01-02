@@ -282,7 +282,18 @@ Avoid 3D flip animations under `prefers-reduced-motion`; reveal the answer insid
 ## 2. Dashboard Patterns
 
 ### Chart Colors (Light & Dark Safe)
-Read resolved CSS variables via `getComputedStyle(document.documentElement)` (and redraw on `AdelTheme` `onChange`) so Canvas/SVG charts always stay readable:
+`tokens.css` uses CSS `light-dark(...)`, so `getComputedStyle(document.documentElement).getPropertyValue('--accent-fill')` returns the literal `light-dark(...)` string — **Canvas 2D cannot parse that**. Resolve tokens through a probe element's computed `color` (and redraw on `AdelTheme` `onChange`) so Canvas/SVG charts always stay readable:
+
+```js
+function resolveTokenColor(varName) {
+  var probe = document.createElement('span');
+  probe.style.color = 'var(' + varName + ')';
+  document.body.appendChild(probe);
+  var rgb = getComputedStyle(probe).color;
+  probe.remove();
+  return rgb;
+}
+```
 - Series 1 (primary): `--accent-fill` / `--accent-text`
 - Series 2 (positive): `--ok` / `--ok-text`
 - Series 3 (warning): `--warn` / `--warn-text`

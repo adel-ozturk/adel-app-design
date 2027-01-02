@@ -3,6 +3,21 @@
 All notable changes to `adel-app-design` are documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [1.5.0] - 2027-01-02
+
+### Added
+- **React overlay components (`resources/react/src/components/`):**
+  - `Toast.jsx` (`ToastProvider` + `useToast()`): independent hover/focus pause, persistent `danger` alerts, localized close labels, and automatic rendering inside the topmost open `Dialog`.
+  - `Dialog.jsx` (`Dialog`): native `<dialog className="modal-dialog">` with animated close, child `cancel` guard, drag-select-safe backdrop light-dismiss, mobile swipe-to-dismiss, and automatic in-dialog toast slot.
+  - `PopoverMenu.jsx` (`PopoverMenu`): native `[popover].popover-menu` with `offsetWidth`/`offsetHeight` anchoring, edge flipping, arrow/Home/End/Escape keyboard nav, and auto-close (`keepOpen` opt-out).
+- Documented `Toast`, `Dialog`, and `PopoverMenu` in `references/react.md` and wrapped `resources/react/src/main.jsx` in `<ToastProvider>`.
+
+### Fixed & Improved (from v1.4.0 A/B Eval Findings)
+- **Relative React icon path:** switched `/icons/icon.svg` to `./icons/icon.svg` in `resources/react/index.html` to match Vite's `base: './'`.
+- **Canvas 2D `light-dark()` helper:** updated `references/patterns.md` with a probe-element `resolveTokenColor()` helper so Canvas charts resolve `light-dark(...)` tokens to `rgb(...)`.
+- **Dark-mode default guidance:** clarified in `SKILL.md` to keep `pref = 'system'` as default so dark-mode devices start dark while Light mode stays switchable and passes `check-app.mjs`.
+- **Single-file bundle size note:** documented the ~`200 KB` standalone bundle size for `--mode single` in `README.md`.
+
 ## [1.4.0] - 2027-01-02
 
 ### Fixed

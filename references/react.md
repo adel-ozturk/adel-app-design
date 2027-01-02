@@ -28,6 +28,9 @@ Instead of copying long code blocks out of docs, link or copy directly from the 
 - **[`useTheme.js`](../resources/react/src/hooks/useTheme.js)** — JSON-preserving 3-way theme hook (`system → light → dark`) with live OS preference & cross-tab sync. Accepts `storageKey` (default `'adel_app_theme'`).
 - **[`SegmentedControl.jsx`](../resources/react/src/components/SegmentedControl.jsx)** — Ref-measured sliding `.seg-thumb` with `ResizeObserver` and arrow-key nav when `role="tablist"`.
 - **[`AppShell.jsx`](../resources/react/src/components/AppShell.jsx)** — Desktop sidebar rail (`.rail.glass`), sticky topbar (`.topbar`), mobile floating tab bar (`.tab-bar.glass`), theme toggle icons, and automatic **More** bottom sheet when `navItems.length > 5`.
+- **[`Toast.jsx`](../resources/react/src/components/Toast.jsx)** — `ToastProvider` + `useToast()` with independent hover/focus pause, persistent `danger` alerts, and automatic rendering inside the topmost open `Dialog`.
+- **[`Dialog.jsx`](../resources/react/src/components/Dialog.jsx)** — Native `<dialog className="modal-dialog">` with animated close, child `cancel` guard, drag-select-safe backdrop dismiss, mobile swipe-to-dismiss, and automatic in-dialog toast slot.
+- **[`PopoverMenu.jsx`](../resources/react/src/components/PopoverMenu.jsx)** — Native `[popover].popover-menu` anchored with `offsetWidth`/`offsetHeight`, edge flipping, arrow/Home/End/Escape keyboard nav, and auto-close on item click (`keepOpen` opt-out).
 - Starter files: [`package.json`](../resources/react/package.json), [`vite.config.js`](../resources/react/vite.config.js), [`index.html`](../resources/react/index.html), [`src/main.jsx`](../resources/react/src/main.jsx), and [`src/App.jsx`](../resources/react/src/App.jsx).
 
 ---
@@ -47,3 +50,38 @@ Instead of copying long code blocks out of docs, link or copy directly from the 
 - **Optional `item.icon`:** Pass a React node (e.g. an inline 24×24 stroke SVG with `className="icon"`) on each `navItems` entry to show icons in both `.rail-item` and `.tab-item`.
 - **More than 5 sections:** `AppShell` memoizes the first 4 items in the mobile `.tab-bar`, places items 5+ inside the native `<dialog className="modal-dialog">` **More** sheet (`aria-haspopup="dialog"`), and keeps all sections visible in the desktop `.rail-nav`.
 - **Verify:** Run `npm run build` first, then run `node scripts/check-app.mjs dist`.
+
+---
+
+## 4. `Toast`, `Dialog` & `PopoverMenu` Usage
+
+`src/main.jsx` already wraps `<App />` in `<ToastProvider lang="de">`.
+
+```jsx
+import { useState } from 'react';
+import { useToast } from './components/Toast.jsx';
+import { Dialog } from './components/Dialog.jsx';
+import { PopoverMenu } from './components/PopoverMenu.jsx';
+
+function ExampleActions() {
+  const [open, setOpen] = useState(false);
+  const { toast } = useToast();
+
+  return (
+    <div className="action-bar">
+      <button type="button" className="btn btn--primary" onClick={() => setOpen(true)}>Open Dialog</button>
+      <PopoverMenu
+        triggerLabel="Actions"
+        items={[
+          { id: 'save', label: 'Save', onSelect: () => toast('Saved.', 'ok') },
+          { divider: true },
+          { id: 'del', label: 'Delete', danger: true, onSelect: () => toast('Deleted.', 'danger') }
+        ]}
+      />
+      <Dialog open={open} onClose={() => setOpen(false)} title="Backup & Data" lang="de">
+        <p className="field-hint">Toasts triggered here render automatically beneath the header.</p>
+      </Dialog>
+    </div>
+  );
+}
+```
